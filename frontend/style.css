@@ -16,3 +16,4 @@ svg{display:block;width:100%;margin:16px 0;background:radial-gradient(#dfe8f0 1p
 table{width:100%;border-collapse:collapse;text-align:right;margin-bottom:16px;font-size:14px}
 td,th{padding:10px 0;border-bottom:1px solid #edf1f6}th:first-child,td:first-child{text-align:left}
 @media(max-width:740px){.grid{display:block}header small{float:none;margin-top:6px}main{padding:12px}article,aside{padding:15px}}
+header a{color:#c1d7ed}

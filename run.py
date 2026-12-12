@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qsl
 from backend.service import config, plan
+from backend.nyctaxi import snapshot
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -17,6 +18,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if url.path == '/api/map':
                 data = config()
+            elif url.path == '/api/nyctaxi':
+                data = snapshot(**dict(parse_qsl(url.query, keep_blank_values=True)))
             elif url.path == '/api/route':
                 data = plan(**dict(parse_qsl(url.query, keep_blank_values=True)))
             else:

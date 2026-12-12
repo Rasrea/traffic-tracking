@@ -39,3 +39,21 @@ strategies['forecast']['last'] = ('沿用上一时段', last_value)
 ## 测试
 
 运行 `python3 -m unittest -v`，Windows 使用 `py -m unittest -v`。测试覆盖所有起终点组合、两种预测方法、三个权重、两种求解器，以及参数错误和不连通图。测试只验证程序行为，不能证明真实预测精度。
+
+## 纽约出租车区域网络
+
+启动后打开 [纽约出租车网络](http://127.0.0.1:8000/nyctaxi.html)。选择 2014 年的日期，拖动时间滑块，点击圆点查看该区域每半小时的流入和流出。时间沿用数据中的 UTC。颜色按当前时段的最大值缩放，跨时段比较请看数值。
+
+`backend/nyctaxi.py` 按行号、列号关联 NYCTaxi.geo 与 NYCTaxi.grid。首次查询会校验并缓存全年数据。15 行 × 5 列共有 75 个区域，只连接上下左右相邻的区域，得到 130 条无向边。原始坐标为空，图中位置仅表示网格排列。区域流量无法直接换算为两点之间的车流量，因此模拟导航仍单独运行。
+
+在项目根目录可以用 Python 读取网络。
+
+```python
+from backend.nyctaxi import snapshot
+
+graph = snapshot('2014-01-01T00:00:00Z')
+print(graph['nodes'][0])  # 区域 0，流入 42，流出 32
+print(graph['edges'][:2])  # [(0, 1), (0, 5)]
+```
+
+网页接口 `GET /api/nyctaxi?time=2014-01-01T00:00:00Z` 返回同样的数据。省略时间时默认取全年第一个时段。
