@@ -15,12 +15,13 @@
 
 | 位置 | 职责 |
 | --- | --- |
+| backend/entities/ | node.py 定义地点，road.py 定义道路，road_network.py 管理连接关系，route_planner.py 负责选路和回放 |
 | backend/network.py、nyctaxi.py | 提供模拟路网、纽约网格和观测 |
 | backend/prediction/data.py | 截取路段历史，找出共用路口的邻居 |
 | backend/prediction/models.py、prediction/__init__.py | 实现算法、登记名称并统一检查预测输出 |
 | backend/evaluation/windows.py | 按时间依次取历史输入和下一段的观测答案 |
 | backend/evaluation/benchmark.py | 在同一批样本上运行每个模型，计算指标，整理曲线 |
-| backend/navigation/planner.py | 根据预测选路，再用留出的观测给路线评分 |
+| backend/navigation/planner.py | 为模拟路网创建默认规划器，提供 plan 和 compare |
 | backend/cost.py、search.py、registry.py | 道路代价、寻路算法和策略选项 |
 | backend/service.py、forecast.py | 保留原来的配置、规划和移动平均导入入口 |
 | run.py | 提供静态网页与 JSON 接口 |
@@ -28,6 +29,35 @@
 | frontend/navigation.html、app.js、map.js | 导航设置、路线比较和地图 |
 | frontend/evaluation.html、evaluation.js | 评估设置、排名、曲线及逐时段数值 |
 | frontend/nyctaxi.html、nyctaxi.js | 原始区域流量浏览 |
+
+## 用三个地点学习面向对象编程
+
+类是创建同类事物的模板。比如 `Road` 规定一条道路有哪些数据、能做什么。`bridge` 是用它创建的一条具体道路，叫作对象。对象保存的数据叫属性，例如 `bridge.capacity`。对象能执行的操作叫方法，例如 `bridge.load(80)`。
+
+在项目根目录启动 Python，依次运行下面的代码。
+
+```python
+from backend.entities import Node, Road, RoadNetwork, RoutePlanner
+
+# 1. 地点的参数依次是编号、名称和画图用的横纵坐标。
+places = [Node('X', '家', 0, 0), Node('Y', '桥头', 1, 0), Node('Z', '学校', 2, 0)]
+
+# 2. 每条道路有编号、两端地点、公里数、容量和六个时段的车流。
+bridge = Road('桥', 'X', 'Y', 1, 100, (80, 80, 80, 80, 80, 80))
+lane = Road('小路', 'Y', 'Z', 1, 100, (20, 20, 20, 20, 20, 20))
+direct = Road('直达路', 'X', 'Z', 2.4, 100, (10, 10, 10, 10, 10, 10))
+print(bridge.load(80))  # 0.8，表示用了 80% 的容量
+
+# 3. 路网负责记录谁和谁相连，规划器负责选路。
+network = RoadNetwork(places, [bridge, lane, direct])
+planner = RoutePlanner(network)
+print(planner.plan('X', 'Z', alpha=1)['segments'])  # ['桥', '小路']
+print(planner.plan('X', 'Z', alpha=0)['segments'])  # ['直达路']
+```
+
+只看距离时，过桥走小路合计 2 公里。考虑拥堵后，这条路线的代价是 2.68，直达路的代价是 2.424，所以第二次选择直达路。试着把桥的容量从 100 改为 200，重新运行整个例子，看看结果怎么变。
+
+这张练习路网独立于网页。要修改网页使用的模拟路网，请编辑 `backend/network.py` 的 `DEMO_NETWORK`，保留默认起终点 A 和 G，重启服务。每条路的六次观测从 07:00 到 08:15，每隔 15 分钟一次。纽约网格的连线只表示区域相邻，仍由 `nyctaxi.py` 单独管理。
 
 ## 如何保证比较公平
 
