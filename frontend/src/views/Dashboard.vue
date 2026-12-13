@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue'
+import StreetMap from '../components/StreetMap.vue'
 import RouteMap from '../components/RouteMap.vue'
 import { getSnapshot } from '../api/traffic'
 import { evaluate } from '../api/evaluation'
-import { getMap, getRoute } from '../api/navigation'
+import { defaultRegion, getMap, getRoute } from '../api/navigation'
 import { useRequest } from '../composables/useRequest'
 import { defaultDay, defaultTarget, times } from '../time'
 
@@ -20,7 +21,9 @@ const { data: report, error: reportError } = useRequest((signal) =>
   withHistory(() => evaluate(day.value, 'inflow', signal)),
 )
 const { data: route, error: routeError } = useRequest((signal) =>
-  withHistory(() => getRoute({ day: day.value, target: clock.value }, signal)),
+  withHistory(() =>
+    getRoute({ region: defaultRegion, day: day.value, target: clock.value }, signal),
+  ),
 )
 const ranking = computed(() =>
   report.value ? [...report.value.results].sort((a, b) => a.mae - b.mae) : [],
@@ -129,9 +132,12 @@ const total = (key) => graph.value.nodes.reduce((sum, n) => sum + n[key], 0).toL
         <h2>导航实验</h2>
         <p v-if="routeError || mapError" role="alert">{{ routeError || mapError }}</p>
         <template v-else-if="route && map">
-          {{ route.name }} · 区域 {{ route.path[0] }} → {{ route.path.at(-1) }} ·
-          {{ route.segments.length }} 步
-          <RouteMap :network="map" :result="route"></RouteMap>
+          <template v-if="map.streets">
+            {{ map.regions[route.region] }} · {{ route.name }} ·
+            {{ (route.meters / 1000).toFixed(2) }} km
+            <StreetMap :network="map" :result="route" compact />
+          </template>
+          <RouteMap v-else :network="map" :result="route" />
         </template>
         <RouterLink
           v-if="day > '2014-01-01'"

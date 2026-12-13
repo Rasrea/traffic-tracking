@@ -27,8 +27,12 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   const row = { id: 'atfm', name: 'ATFM', mae: 1, mse: 1, rmse: 1, bias: 0, series: { 0: [1, 2] } }
   const route = {
     ...row,
-    path: ['0', '1'],
-    segments: [{ u: '0', v: '1', weight: 1, observed: 2 }],
+    path: [0, 1],
+    start: '0',
+    end: '1',
+    meters: 320,
+    region: 'midtown',
+    segments: [{ name: 'Test Avenue', meters: 320, weight: 1, observed: 2 }],
     flows: { 0: 1, 1: 2 },
     total: 1,
     replay: 2,
@@ -44,6 +48,19 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
     compare: [route],
     route,
     map: {
+      regions: { midtown: '曼哈顿中城', brooklyn: '布鲁克林', queens: '皇后区' },
+      streets: {
+        date: '2026-12-05',
+        region: 'midtown',
+        points: [
+          [0, 0],
+          [200, 100],
+        ],
+        links: [[0, 1]],
+        width: 1000,
+        height: 1500,
+        anchors: { 0: 0, 1: 1 },
+      },
       nodes: { 0: { row: 0, col: 0 }, 1: { row: 0, col: 1 } },
       edges: [['0', '1']],
       options: { search: { dijkstra: 'Dijkstra' } },
@@ -58,6 +75,10 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   globalThis.fetch = async (url) => {
     const request = new URL(url, location.origin)
     requests.push(request)
+    if (request.pathname === '/api/map') {
+      const region = request.searchParams.get('region')
+      return Response.json({ ...fixtures.map, streets: { ...fixtures.map.streets, region } })
+    }
     return Response.json(fixtures[request.pathname.split('/').pop()])
   }
   await import('../dist' + document.querySelector('script').getAttribute('src'))
@@ -76,6 +97,27 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   assert.equal(params.get('dataset'), 'outflow')
   assert.match(find('section').textContent, /实际代价/)
   assert.match(find('section').textContent, /ATFM/)
+  assert.equal(params.get('region'), 'midtown')
+  assert.match(find('section').textContent, /Test Avenue/)
+  assert.match(find('section').textContent, /0.32 km/)
+  for (const [region, label] of [
+    ['brooklyn', '布鲁克林'],
+    ['queens', '皇后区'],
+  ]) {
+    const select = find('[aria-label="地理分布"]')
+    select.value = region
+    select.dispatchEvent(new window.Event('change'))
+    await setImmediate()
+    assert.equal(
+      requests
+        .filter((r) => r.pathname === '/api/compare')
+        .at(-1)
+        .searchParams.get('region'),
+      region,
+    )
+    assert.equal(find('.street svg').getAttribute('aria-label'), label + ' 道路路线')
+    assert.equal(find('input[type=date]').value, '2014-12-07')
+  }
   find('nav a[href="/"]').click()
   await setImmediate()
   assert.ok(find('.stats'))

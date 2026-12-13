@@ -2,13 +2,15 @@
 import { computed, ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { defaultDay, defaultTarget } from '../time'
-import { getMap, compareRoutes } from '../api/navigation'
+import { defaultRegion, getMap, compareRoutes } from '../api/navigation'
 import { useRequest } from '../composables/useRequest'
+import StreetMap from '../components/StreetMap.vue'
 import RouteMap from '../components/RouteMap.vue'
 
 const { query } = useRoute()
 const forecast = ref(query.forecast || 'weighted')
 const form = reactive({
+  region: query.region || defaultRegion,
   day: query.day || defaultDay,
   dataset: query.dataset || 'inflow',
   target: query.target || defaultTarget,
@@ -17,7 +19,7 @@ const form = reactive({
   alpha: 50,
   search: 'dijkstra',
 })
-const { data: map, error: mapError } = useRequest(getMap)
+const { data: map, error: mapError } = useRequest((signal) => getMap(signal, form.region))
 const { data: comparison, error } = useRequest((signal) =>
   compareRoutes({ ...form, alpha: form.alpha / 100 }, signal),
 )
@@ -33,10 +35,18 @@ function swap() {
 </script>
 <template>
   <main>
+    <p role="status" v-if="!map && !mapError">正在载入区域路网…</p>
     <p role="alert" v-if="error || mapError">{{ error || mapError }}</p>
     <div class="grid" v-if="map">
       <aside>
-        <h2>纽约区域导航</h2>
+        <h2>纽约路线实验</h2>
+        <label>
+          地理分布
+          <select v-model="form.region" aria-label="地理分布">
+            <option v-for="(name, id) in map.regions" :key="id" :value="id">{{ name }}</option>
+            <option value="grid">原始网格（对照）</option>
+          </select>
+        </label>
         <label>
           日期（UTC）
           <input type="date" min="2014-01-02" max="2014-12-31" v-model="form.day" />
@@ -64,12 +74,12 @@ function swap() {
         </label>
         <button @click="swap">⇅　交换起终点</button>
         <label>
-          步数权重
+          {{ map.streets ? '距离' : '步数' }}权重
           <b>{{ form.alpha }}%</b>
           <input type="range" v-model.number="form.alpha" min="0" max="100" step="5" />
           <small>
             优先低流量
-            <span>优先少走几步</span>
+            <span>{{ map.streets ? '优先短距离' : '优先少走几步' }}</span>
           </small>
         </label>
         <label>
@@ -84,25 +94,34 @@ function swap() {
             <option v-for="r in comparison" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
         </label>
-        <p>
-          每次只向上下左右相邻区域移动。每步代价按权重合并一步和两端区域的平均流量（每 100 辆算 1
-          单位）。
+        <p v-if="map.streets">
+          三片路网共用同一套 15 × 5
+          区域流量。起终点取对应网格中心附近的可达道路点。沿实际街道几何计算距离，按穿过各格的长度分摊流量影响。
         </p>
-        <small>
-          这是基于出租车区域流量的选路实验。网格相邻不能保证道路通行，代价也不代表实际耗时。
-        </small>
+        <p v-else>每步向上下左右的相邻区域移动，按步数和两端平均流量选路。</p>
+        <small>仅供实验。实际代价用区域观测值计算，不代表街道实测车流或真实行程时间。</small>
       </aside>
       <section v-if="route">
         <article>
           <small>
             {{ route.day }} · {{ route.target }} UTC · {{ route.name }} ·
-            {{ route.segments.length }} 步
+            <template v-if="map.streets">
+              {{ map.regions[form.region] }} · {{ (route.meters / 1000).toFixed(2) }} km
+            </template>
+            <template v-else>{{ route.segments.length }} 步</template>
           </small>
-          <h2>区域 {{ route.path[0] }} → 区域 {{ route.path.at(-1) }}</h2>
+          <h2>区域 {{ form.start }} → 区域 {{ form.end }}</h2>
           <strong>预测代价 {{ route.total.toFixed(3) }}</strong>
           　实际代价 {{ route.replay.toFixed(3) }}
+          <p
+            v-if="map.streets?.outside?.some((id) => id === form.start || id === form.end)"
+            role="status"
+          >
+            所选端点所在网格缺少可达道路点，已取附近网格的道路点。里程从图上的标记位置计算。
+          </p>
           <p v-if="route.notice">{{ route.notice }}</p>
-          <RouteMap :network="map" :result="route"></RouteMap>
+          <StreetMap v-if="map.streets" :network="map" :result="route" />
+          <RouteMap v-else :network="map" :result="route"></RouteMap>
           <small>蓝色为推荐路线，橙色越深表示预测流量越大。悬停查看数值。</small>
         </article>
         <article>
@@ -114,7 +133,7 @@ function swap() {
             <thead>
               <tr>
                 <th>预测算法</th>
-                <th>步数</th>
+                <th>{{ map.streets ? '里程 (km)' : '步数' }}</th>
                 <th>预测代价</th>
                 <th>实际代价</th>
               </tr>
@@ -124,7 +143,7 @@ function swap() {
                 <td>
                   <button @click="forecast = r.id">{{ r.name }}</button>
                 </td>
-                <td>{{ r.segments.length }}</td>
+                <td>{{ map.streets ? (r.meters / 1000).toFixed(2) : r.segments.length }}</td>
                 <td>{{ r.total.toFixed(3) }}</td>
                 <td>{{ r.replay.toFixed(3) }}</td>
               </tr>
@@ -132,22 +151,23 @@ function swap() {
           </table>
         </article>
         <article>
-          <h2>沿途区域</h2>
+          <h2>沿途{{ map.streets ? '道路' : '区域' }}</h2>
           <table v-if="route.segments.length">
             <thead>
               <tr>
-                <th>区域</th>
-                <th>到达区域预测（辆）</th>
+                <th>{{ map.streets ? '街道' : '区域' }}</th>
+                <th>{{ map.streets ? '距离 (m)' : '到达区域预测（辆）' }}</th>
                 <th>预测代价</th>
                 <th>实际代价</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="s in route.segments">
-                <td>{{ s.u }} → {{ s.v }}</td>
-                <td>{{ route.flows[s.v].toFixed(1) }}</td>
-                <td>{{ s.weight }}</td>
-                <td>{{ s.observed }}</td>
+                <td v-if="map.streets">{{ s.name }}</td>
+                <td v-else>{{ s.u }} → {{ s.v }}</td>
+                <td>{{ map.streets ? s.meters.toFixed(1) : route.flows[s.v].toFixed(1) }}</td>
+                <td>{{ s.weight.toFixed(3) }}</td>
+                <td>{{ s.observed.toFixed(3) }}</td>
               </tr>
             </tbody>
           </table>

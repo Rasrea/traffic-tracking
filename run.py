@@ -36,7 +36,7 @@ class Handler(SimpleHTTPRequestHandler):
         status = 200
         try:
             if url.path == '/api/map':
-                data = config()
+                data = config(**dict(parse_qsl(url.query, keep_blank_values=True)))
             elif url.path == '/api/nyctaxi':
                 data = snapshot(**dict(parse_qsl(url.query, keep_blank_values=True)))
             elif url.path == '/api/evaluate':
