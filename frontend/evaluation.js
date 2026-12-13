@@ -3,13 +3,17 @@ import {get} from './api.js'
 const colors=['#315ad4','#be4f20','#8e45bc','#008279','#c12a65','#946200']
 Vue.createApp({
   data:()=>({
-    dataset:'roads',day:'2014-12-04',report:null,error:'',revision:0,
-    site:'AD',metric:'mae',target:'08:00',visible:[],
-    datasets:{roads:'模拟路网 · 路段车流',inflow:'纽约出租车 · 区域流入',outflow:'纽约出租车 · 区域流出'}
+    dataset:'inflow',day:'2014-12-04',report:null,error:'',revision:0,
+    site:'0',metric:'mae',target:'08:30',visible:[],
+    datasets:{inflow:'纽约出租车 · 区域流入',outflow:'纽约出租车 · 区域流出'}
   }),
-  mounted(){this.refresh()},
+  mounted(){
+    const params=new URLSearchParams(location.search)
+    if(params.has('day'))this.day=params.get('day')
+    if(params.has('target'))this.target=params.get('target')
+    this.refresh()
+  },
   computed:{
-    roads(){return this.dataset==='roads'},
     ranking(){
       // 已启动的旧版服务只返回未舍入的 RMSE，可用它还原 MSE。
       return this.report.results.map((r,i)=>({...r,mse:r.mse ?? r.rmse ** 2,color:colors[i%colors.length]}))
@@ -22,11 +26,11 @@ Vue.createApp({
     },
     ceiling(){return Math.max(1,Math.ceil(Math.max(...this.lines.flatMap(l=>l.values))/2)*2)},
     ticks(){return this.report.times.map((time,i)=>({time,i}))
-      .filter(({i})=>this.roads || i%12===0 || i===47)}
+      .filter(({i})=>i%12===0 || i===47)}
   },
   methods:{
     navigationUrl(forecast){
-      return '/navigation.html?'+new URLSearchParams({forecast,target:this.roads?this.target:'08:30'})
+      return '/navigation.html?'+new URLSearchParams({forecast,target:this.target,dataset:this.dataset,day:this.day})
     },
     x(i){return 54+600*i/(this.report.times.length-1)},
     y(value){return 230-200*value/this.ceiling},

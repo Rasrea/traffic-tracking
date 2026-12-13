@@ -2,7 +2,7 @@ import {get} from './api.js'
 
 Vue.createApp({
   data:()=>({
-    day:'2014-01-01',slot:0,metric:'inflow',selected:0,
+    day:'2014-12-04',slot:17,metric:'inflow',selected:0,
     graph:null,error:'',revision:0
   }),
   computed:{

@@ -14,7 +14,7 @@
       <option v-for="(name,key) in datasets" :value="key">{{name}}</option>
     </select>
   </label>
-  <label v-if="!roads">评估日期（UTC）
+  <label>评估日期（UTC）
     <input type="date" min="2014-01-02" max="2014-12-31" v-model="day" @change="refresh">
   </label>
   <label>排名依据
@@ -24,36 +24,35 @@
   </label>
   <p>MAE 看平均差多少辆。MSE 把误差平方后取平均，对大误差更敏感。RMSE 是 MSE 的平方根。三项都越小越好。</p>
   <p>偏差是预测减去观测的平均值。正数表示整体偏高，负数表示整体偏低。</p>
-  <label v-if="roads && report">带入导航的回放时段
+  <label v-if="report">带入导航的回放时段
     <select v-model="target"><option v-for="t in report.times">{{t}}</option></select>
   </label>
-  <p v-if="roads">模拟样本很少，仅供演示。点击表格中的“回放”，比较不同算法选出的路线。</p>
-  <p v-else>区域流量和路段车流含义不同。这里可以评估算法，导航会用模拟道路数据重新预测。</p>
+  <p>点击“导航”，用当前日期、时段和流量指标的预测结果规划纽约区域路线。</p>
 </aside>
 <section>
   <p role="alert" v-if="error">{{error}}</p>
   <article v-else-if="!report" role="status">正在读取数据并逐时段评估…</article>
   <template v-else>
     <article>
-      <small>{{datasets[dataset]}}　/　每 {{roads?15:30}} 分钟 · 流量单位为辆</small>
+      <small>{{datasets[dataset]}}　/　每 30 分钟 · 流量单位为辆</small>
       <h2>全网误差排名</h2>
       <strong>{{report.count}} 次预测 / 算法</strong>
       <p>{{Object.keys(report.observations).length}} 个位置 × {{report.times.length}} 个时段。常规模型用连续 {{report.window}} 个时段预测下一段。</p>
-      <p v-if="!roads">ATFM 用最近 4 个时段、前两天同一时段和外部特征。所有模型均按 75 个区域计分。原版测试期为 12 月 4 日至 31 日。</p>
+      <p>ATFM 用最近 4 个时段、前两天同一时段和外部特征。所有模型均按 75 个区域计分。原版测试期为 12 月 4 日至 31 日。</p>
       <p v-if="report.notice" role="status">{{report.notice}}</p>
       <div class="scroll"><table class="scores">
         <thead><tr><th>算法</th><th>MAE</th><th>MSE（辆²）</th><th>RMSE</th><th>偏差</th><th>导航</th></tr></thead>
         <tbody><tr v-for="r in ranking" :key="r.id">
           <td>{{r.name}}<div class="bar" :style="{background:r.color,width:100*r[metric]/(ranking.at(-1)[metric]||1)+'%'}"></div></td>
           <td v-for="key in ['mae','mse','rmse','bias']" :class="{active:key===metric}">{{r[key].toFixed(2)}}</td>
-          <td><span v-if="r.id==='atfm'">仅区域</span><a v-else :href="navigationUrl(r.id)">{{roads?'回放':'试用'}}</a></td>
+          <td><a :href="navigationUrl(r.id)">导航</a></td>
         </tr></tbody>
       </table></div>
-      <small>彩条表示所选误差，越短越好。邻域算法会参考相连道路或相邻区域。<span v-if="!roads">ATFM 使用全图信息。</span></small>
+      <small>彩条表示所选误差，越短越好。邻域算法会参考相邻区域。<span>ATFM 使用全图信息。</span></small>
     </article>
     <article>
       <h2>单个位置的预测与观测</h2>
-      <label>{{roads?'路段':'区域编号'}}（仅影响下图）
+      <label>区域编号（仅影响下图）
         <select v-model="site"><option v-for="(_,key) in report.observations" :value="key">{{key}}</option></select>
       </label>
       <div class="keys">━ 观测
@@ -69,7 +68,7 @@
         <text v-for="tick in ticks" :x="x(tick.i)" y="257">{{tick.time}}</text>
         <g v-for="(line,j) in lines">
           <polyline :points="points(line.values)" fill="none" :stroke="line.color" :stroke-width="j?2:4" :stroke-dasharray="j?'7 3':null"/>
-          <circle v-for="(v,i) in line.values" :cx="x(i)" :cy="y(v)" :r="roads?5:2.5" :fill="line.color">
+          <circle v-for="(v,i) in line.values" :cx="x(i)" :cy="y(v)" r="2.5" :fill="line.color">
             <title>{{line.name}} · {{report.times[i]}} · {{v.toFixed(2)}} 辆</title>
           </circle>
         </g>
@@ -83,5 +82,5 @@
   </template>
 </section>
 </main>
-<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=20261213-atfm"></script>
+<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=nyc"></script>
 </body></html>

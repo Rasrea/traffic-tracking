@@ -47,7 +47,7 @@
 </article>
 <div class="panels">
   <article>
-    <small>模拟路网 · 平均绝对误差</small><h2>预测评估</h2>
+    <small>纽约区域流入 · 当日平均绝对误差</small><h2>预测评估</h2>
     <p v-if="reportError" role="alert">{{reportError}}</p>
     <template v-else-if="ranking.length">
       <div v-for="r in ranking" class="score">
@@ -56,16 +56,16 @@
       </div>
       <small>数值越小，预测越接近观测。</small>
     </template>
-    <a href="evaluation.html">比较预测算法 →</a>
+    <a v-if="day>'2014-01-01'" :href="'evaluation.html?day='+day+'&target='+clock">比较预测算法 →</a>
   </article>
   <article>
-    <small>模拟路网 · 08:30 预测</small><h2>导航实验</h2>
+    <small>纽约区域流入 · {{clock}} 预测</small><h2>导航实验</h2>
     <p v-if="routeError" role="alert">{{routeError}}</p>
     <template v-else-if="route">
-      {{route.path.map(id=>map.nodes[id].name).join(' → ')}} · {{route.km}} km
+      {{route.name}} · 区域 {{route.path[0]}} → {{route.path.at(-1)}} · {{route.segments.length}} 步
       <road-map :network="map" :result="route"></road-map>
     </template>
-    <a href="navigation.html">规划路线 →</a>
+    <a v-if="day>'2014-01-01'" :href="'navigation.html?day='+day+'&target='+clock">规划路线 →</a>
   </article>
 </div>
 </main>

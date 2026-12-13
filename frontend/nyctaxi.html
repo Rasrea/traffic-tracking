@@ -30,6 +30,7 @@ g{cursor:pointer}g:focus circle,g:hover circle{stroke:#142c48;stroke-width:3}
     <p>区域 {{selected}}　<small>相邻区域 {{neighbors.join('、')}}</small></p>
     流入 <strong>{{current.inflow}}</strong>　流出 <strong>{{current.outflow}}</strong>
     <p><small>每 30 分钟统计一次。连线表示区域相邻，无法据此判断车辆去向。</small></p>
+    <p v-if="day>'2014-01-01'"><a :href="'navigation.html?day='+day+'&target='+clock+'&dataset='+metric+'&start='+selected">从区域 {{selected}} 出发 →</a></p>
   </section>
 </aside>
 <article v-if="graph">

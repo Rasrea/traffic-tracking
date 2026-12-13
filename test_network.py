@@ -1,7 +1,6 @@
 import unittest
 
 from backend.entities import Node, Road, RoadNetwork, RoutePlanner
-from backend.navigation.planner import plan
 from backend.service import config
 
 
@@ -24,7 +23,6 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(planner.plan('Z', 'X', alpha=0)['segments'], ['直达路'])
         for row in planner.compare('X', 'Z', alpha=0):
             self.assertEqual(row['replay'], 2.424)
-        self.assertEqual(plan()['path'], list('ABCG'))
 
     def test_invalid_network(self):
         with self.assertRaises(ValueError):
@@ -38,5 +36,6 @@ class NetworkTests(unittest.TestCase):
             RoutePlanner(short).plan('X', 'Y')
 
     def test_config_is_a_copy(self):
-        config()['roads'][0]['history'].clear()
-        self.assertEqual(len(config()['roads'][0]['history']), 6)
+        config()['edges'].clear()
+        self.assertEqual(len(config()['edges']), 130)
+        self.assertEqual(len(config()['nodes']), 75)
