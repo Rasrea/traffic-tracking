@@ -10,20 +10,35 @@
 
 ## 🚀 快速启动
 
-准备 **Python 3.10 或更高版本**和现代浏览器。基础功能只需 Python 标准库，前端已包含 Vue 3.5.13。纽约区域的 ATFM 预测另需 NumPy 和 PyTorch。
+准备 Python 3.10+、Node.js 22.12+ 和 npm。纽约区域的 ATFM 预测还需要 NumPy 和 PyTorch。
 
-1. 在 GitHub 仓库页面选择 **Code → Download ZIP**，解压后进入包含 `run.py` 的目录。
-2. 在该目录打开终端，根据系统运行下面的命令。
-3. 保持终端运行，打开 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。实验结束后，在终端按 `Ctrl+C` 停止服务。
+首次运行或更新前端后，在项目根目录执行以下命令。Windows 可将 `python3` 替换为 `py`。
 
-| 系统 | 启动命令 |
+```bash
+cd frontend
+npm ci
+npm run build
+cd ..
+python3 run.py
+```
+
+打开 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。Python 提供接口和 `frontend/dist` 中的构建结果。前端没有改动时，只需再次运行 `python3 run.py`。
+
+### 修改前端
+
+保持 Python 服务运行，在另一个终端进入 `frontend` 并执行 `npm run dev`，打开 Vite 输出的地址。编辑 Vue 文件后页面会自动更新，`/api` 请求转发到本地 8000 端口。执行 `npm test` 会重新构建并使用模拟接口测试页面联动。执行 `npm run format` 可统一代码格式。
+
+| 位置 | 用途 |
 | --- | --- |
-| Windows | `py run.py` |
-| macOS、Linux、WSL | `python3 run.py` |
+| [src/views](frontend/src/views) | 总览、纽约区域、预测评估、导航四个页面 |
+| [src/components](frontend/src/components) | 流量地图、路线地图和预测折线图 |
+| [src/layout](frontend/src/layout) 和 [src/router](frontend/src/router) | 侧栏、页面地址及旧链接兼容 |
+| [src/api](frontend/src/api) 和 [src/composables](frontend/src/composables) | 接口调用、请求状态及取消过期请求 |
+| [src/assets/styles](frontend/src/assets/styles) | 全局样式，页面专用样式在对应 Vue 文件中 |
 
 ### 使用 ATFM 评估纽约区域流量
 
-在已安装 NumPy 和 PyTorch 的环境里启动服务。新环境可以先执行 `python3 -m pip install numpy torch`。打开[预测评估](http://127.0.0.1:8000/evaluation.html)，选择纽约出租车流入或流出，默认日期为 2014-12-04。缺少依赖时，页面会提示原因，仍可比较五种常规模型。
+在已安装 NumPy 和 PyTorch 的环境里启动服务。新环境可以先执行 `python3 -m pip install numpy torch`。打开[预测评估](http://127.0.0.1:8000/evaluation)，选择纽约出租车流入或流出，默认日期为 2014-12-04。缺少依赖时，页面会提示原因，仍可比较五种常规模型。
 
 - ATFM 使用最近 4 个半小时、昨天和前天同一时段的流入和流出。目标时刻使用上一时段的气象记录。1 月 3 日开始有足够历史，原版留作测试的日期为 12 月 4 日至 31 日。
 - 每天滚动预测 48 次，每次使用当时已有的真实历史。六种模型都按 75 个区域计分。原版测试脚本使用 64 个区域的掩码，因此两处 RMSE 不能直接比较。
@@ -38,9 +53,9 @@
 | 页面 | 可以做什么 |
 | --- | --- |
 | 📊 [系统总览](http://127.0.0.1:8000/) | 选择日期和时刻，查看纽约流量最高的 8 个区域，以及当天流入预测排名和所选时段的路线 |
-| 🗽 [纽约区域网络](http://127.0.0.1:8000/nyctaxi.html) | 点击区域查看流入量、流出量和相邻区域，拖动时间滑块观察变化 |
-| 📈 [预测评估](http://127.0.0.1:8000/evaluation.html) | 比较最多 6 种预测算法，查看单个区域的预测曲线与观测值 |
-| 🗺️ [导航实验](http://127.0.0.1:8000/navigation.html) | 调整起终点和步数权重，切换寻路算法，比较不同模型推荐路线的实际代价 |
+| 🗽 [纽约区域网络](http://127.0.0.1:8000/traffic) | 点击区域查看流入量、流出量和相邻区域，拖动时间滑块观察变化 |
+| 📈 [预测评估](http://127.0.0.1:8000/evaluation) | 比较最多 6 种预测算法，查看单个区域的预测曲线与观测值 |
+| 🗺️ [导航实验](http://127.0.0.1:8000/navigation) | 调整起终点和步数权重，切换寻路算法，比较不同模型推荐路线的实际代价 |
 
 <a id="experiment"></a>
 
@@ -152,4 +167,4 @@ python3 -B -m unittest -v
 
 ## 📄 许可与数据说明
 
-前端内置的 Vue 采用 [MIT 许可证](frontend/vendor/LICENSE.txt)。仓库目前未声明项目自身的开源许可证，也未附带 NYCTaxi 数据的再分发许可说明。
+前端使用的 Vue 采用 [MIT 许可证](frontend/VUE-LICENSE.txt)。仓库目前未声明项目自身的开源许可证，也未附带 NYCTaxi 数据的再分发许可说明。

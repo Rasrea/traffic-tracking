@@ -1,74 +1,12 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>系统总览 · 行迹智能交通实验室</title>
-<link rel="stylesheet" href="style.css?v=20261213">
-<link rel="stylesheet" href="overview.css?v=20261213">
-<body>
-<script src="menu.js?v=20261213"></script>
-<main id="app" v-cloak>
-<h1>系统总览</h1>
-<article class="traffic">
-  <div class="heading">
-    <div><small>纽约出租车 · 历史观测</small><h2>区域流量</h2></div>
-    <div class="times">
-      <label>日期（UTC）<input type="date" v-model="day" min="2014-01-01" max="2014-12-31" @change="refresh"></label>
-      <label>时刻<select v-model="clock" @change="refresh">
-        <option v-for="time in times">{{time}}</option>
-      </select></label>
-    </div>
-  </div>
-  <p v-if="error" role="alert">{{error}}</p>
-  <p v-else-if="!graph" role="status">正在读取纽约区域数据…</p>
-  <template v-else>
-    <div class="stats">
-      <div>流入总量（辆）<strong>{{total('inflow')}}</strong></div>
-      <div>流出总量（辆）<strong>{{total('outflow')}}</strong></div>
-      <div>区域数量<strong>{{graph.nodes.length}}</strong></div>
-      <div>相邻连线<strong>{{graph.edges.length}}</strong></div>
-    </div>
-    <div class="heading">
-      <h3>流入与流出合计最多的 8 个区域</h3>
-      <small class="key">每 30 分钟 · 辆　<i></i>流入　<i></i>流出</small>
-    </div>
-    <div class="chart">
-      <div v-for="node in top" :key="node.id">
-        <div class="pair">
-          <div v-for="key in ['inflow','outflow']" :style="{height:node[key]/peak*100+'%'}">
-            <em>{{node[key]}}</em>
-          </div>
-        </div>
-        区域 {{node.id}}
-      </div>
-    </div>
-    <a :href="'nyctaxi.html?time='+graph.time">查看该时段的区域网络 →</a>
-  </template>
-</article>
-<div class="panels">
-  <article>
-    <small>纽约区域流入 · 当日平均绝对误差</small><h2>预测评估</h2>
-    <p v-if="reportError" role="alert">{{reportError}}</p>
-    <template v-else-if="ranking.length">
-      <div v-for="r in ranking" class="score">
-        {{r.name}}<b>{{r.mae.toFixed(2)}} 辆</b>
-        <div class="bar" :style="{width:100*r.mae/(ranking.at(-1).mae||1)+'%'}"></div>
-      </div>
-      <small>数值越小，预测越接近观测。</small>
-    </template>
-    <a v-if="day>'2014-01-01'" :href="'evaluation.html?day='+day+'&target='+clock">比较预测算法 →</a>
-  </article>
-  <article>
-    <small>纽约区域流入 · {{clock}} 预测</small><h2>导航实验</h2>
-    <p v-if="routeError" role="alert">{{routeError}}</p>
-    <template v-else-if="route">
-      {{route.name}} · 区域 {{route.path[0]}} → {{route.path.at(-1)}} · {{route.segments.length}} 步
-      <road-map :network="map" :result="route"></road-map>
-    </template>
-    <a v-if="day>'2014-01-01'" :href="'navigation.html?day='+day+'&target='+clock">规划路线 →</a>
-  </article>
-</div>
-</main>
-<script src="vendor/vue.global.js"></script>
-<script type="module" src="overview.js?v=20261213"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>行迹 · 智能交通实验室</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

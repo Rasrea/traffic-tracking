@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.2",
+    "vite": "^7.3.8"
+  },
+  "name": "navigator-frontend",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "npm run build && node --test tests/*.test.js",
+    "format": "prettier --write src tests index.html vite.config.js"
+  },
+  "private": true
+}

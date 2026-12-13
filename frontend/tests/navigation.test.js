@@ -1,0 +1,86 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { JSDOM } from 'jsdom'
+import { setImmediate } from 'node:timers/promises'
+
+test('旧链接打开评估，携带参数进入导航，再切换总览和区域地图', async (t) => {
+  const html = readFileSync('dist/index.html', 'utf8')
+  const { window } = new JSDOM(html, {
+    url: 'http://localhost/evaluation.html?day=2014-12-07&target=12:30',
+  })
+  t.after(() => window.close())
+  for (const key of [
+    'window',
+    'document',
+    'history',
+    'location',
+    'SVGElement',
+    'Element',
+    'Node',
+    'MutationObserver',
+    'HTMLElement',
+  ]) {
+    globalThis[key] = window[key]
+  }
+  const requests = []
+  const row = { id: 'atfm', name: 'ATFM', mae: 1, mse: 1, rmse: 1, bias: 0, series: { 0: [1, 2] } }
+  const route = {
+    ...row,
+    path: ['0', '1'],
+    segments: [{ u: '0', v: '1', weight: 1, observed: 2 }],
+    flows: { 0: 1, 1: 2 },
+    total: 1,
+    replay: 2,
+  }
+  const fixtures = {
+    evaluate: {
+      results: [row],
+      times: ['08:30', '12:30'],
+      observations: { 0: [2, 3] },
+      window: 6,
+      count: 2,
+    },
+    compare: [route],
+    route,
+    map: {
+      nodes: { 0: { row: 0, col: 0 }, 1: { row: 0, col: 1 } },
+      edges: [['0', '1']],
+      options: { search: { dijkstra: 'Dijkstra' } },
+      targets: ['08:30', '12:30'],
+    },
+    nyctaxi: {
+      time: '2014-12-04T08:30:00Z',
+      nodes: [{ id: 0, row_id: 0, column_id: 0, inflow: 3, outflow: 4 }],
+      edges: [],
+    },
+  }
+  globalThis.fetch = async (url) => {
+    const request = new URL(url, location.origin)
+    requests.push(request)
+    return Response.json(fixtures[request.pathname.split('/').pop()])
+  }
+  await import('../dist' + document.querySelector('script').getAttribute('src'))
+  await setImmediate()
+  const find = (selector) => document.querySelector(selector)
+  assert.equal(find('.scores a').textContent.trim(), '导航')
+  const field = find('aside select')
+  field.value = 'outflow'
+  field.dispatchEvent(new window.Event('change'))
+  await setImmediate()
+  find('.scores a').click()
+  await setImmediate()
+  const params = requests.find((r) => r.pathname === '/api/compare').searchParams
+  assert.equal(params.get('target'), '12:30')
+  assert.equal(params.get('day'), '2014-12-07')
+  assert.equal(params.get('dataset'), 'outflow')
+  assert.match(find('section').textContent, /实际代价/)
+  assert.match(find('section').textContent, /ATFM/)
+  find('nav a[href="/"]').click()
+  await setImmediate()
+  assert.ok(find('.stats'))
+  find('.traffic a').click()
+  await setImmediate()
+  assert.ok(find('svg [role=button]'))
+  assert.equal(document.title, '纽约区域网络 · 行迹')
+})

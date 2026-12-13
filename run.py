@@ -7,10 +7,22 @@ from backend.navigation.planner import compare
 from backend.nyctaxi import snapshot
 from backend.evaluation.benchmark import evaluate
 
+FRONTEND = Path(__file__).resolve().parent / 'frontend' / 'dist'
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(Path(__file__).parent/'frontend'), **kwargs)
+        super().__init__(*args, directory=str(FRONTEND), **kwargs)
+
+    def send_head(self):
+        # Vue Router 负责解析页面路径及旧版 .html 链接，静态资源仍按文件查找。
+        path = urlsplit(self.path).path
+        if not Path(path).suffix or path.endswith('.html'):
+            if not (FRONTEND / 'index.html').is_file():
+                self.send_error(503, 'Run npm ci and npm run build in frontend first')
+                return None
+            self.path = '/index.html'
+        return super().send_head()
 
     def end_headers(self):
         # 本地开发时，每次访问都向服务器确认页面和脚本是否已更新。
