@@ -24,7 +24,7 @@
   </label>
   <p>MAE 看平均差多少辆。MSE 把误差平方后取平均，对大误差更敏感。RMSE 是 MSE 的平方根。三项都越小越好。</p>
   <p>偏差是预测减去观测的平均值。正数表示整体偏高，负数表示整体偏低。</p>
-  <label v-if="report">带入导航的回放时段
+  <label v-if="report">导航目标时段
     <select v-model="target"><option v-for="t in report.times">{{t}}</option></select>
   </label>
   <p>点击“导航”，用当前日期、时段和流量指标的预测结果规划纽约区域路线。</p>

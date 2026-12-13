@@ -23,18 +23,18 @@
 <section v-if="route">
 <article><small>{{route.day}} · {{route.target}} UTC · {{route.name}} · {{route.segments.length}} 步</small>
 <h2>区域 {{route.path[0]}} → 区域 {{route.path.at(-1)}}</h2>
-<strong>预测代价 {{route.total.toFixed(3)}}</strong>　观测回放 {{route.replay.toFixed(3)}}
+<strong>预测代价 {{route.total.toFixed(3)}}</strong>　实际代价 {{route.replay.toFixed(3)}}
 <p v-if="route.notice">{{route.notice}}</p>
 <road-map :network="map" :result="route"></road-map>
 <small>蓝色为推荐路线，橙色越深表示预测流量越大。悬停查看数值。</small></article>
 <article><h2>同一时段的路线对比</h2>
-<small>各模型先按预测选路，再用该时段真实流量给路线评分。回放代价越低越好。点击算法查看路线。</small>
-<table><thead><tr><th>预测算法</th><th>步数</th><th>预测代价</th><th>回放代价</th></tr></thead>
+<small>各模型先按预测选路，再用该时段真实流量给路线评分。实际代价越低越好。点击算法查看路线。</small>
+<table><thead><tr><th>预测算法</th><th>步数</th><th>预测代价</th><th>实际代价</th></tr></thead>
 <tbody><tr v-for="r in comparison" :class="{active:r.id===forecast}">
 <td><button @click="forecast=r.id">{{r.name}}</button></td>
 <td>{{r.segments.length}}</td><td>{{r.total.toFixed(3)}}</td><td>{{r.replay.toFixed(3)}}</td></tr></tbody></table></article>
 <article><h2>沿途区域</h2>
-<table v-if="route.segments.length"><thead><tr><th>区域</th><th>到达区域预测（辆）</th><th>本步代价</th><th>回放</th></tr></thead>
+<table v-if="route.segments.length"><thead><tr><th>区域</th><th>到达区域预测（辆）</th><th>预测代价</th><th>实际代价</th></tr></thead>
 <tbody><tr v-for="s in route.segments"><td>{{s.u}} → {{s.v}}</td>
 <td>{{route.flows[s.v].toFixed(1)}}</td><td>{{s.weight}}</td><td>{{s.observed}}</td></tr></tbody></table>
 <p v-else>你已经在目的地。</p></article>
