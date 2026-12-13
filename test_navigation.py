@@ -22,6 +22,28 @@ class Navigation(unittest.TestCase):
                 replay += .5 + (actual[u] + actual[v]) / 400
             self.assertAlmostEqual(row['replay'], replay, delta=.00051)
 
+    def test_combined_flow(self):
+        incoming = {r['id']: r for r in compare(dataset='inflow')}
+        outgoing = {r['id']: r for r in compare(dataset='outflow')}
+        mixed = compare(dataset='combined', inflow_weight='0.7')
+        self.assertEqual({r['id'] for r in mixed}, incoming.keys() & outgoing.keys())
+        actual = {str(n['id']): .7*n['inflow'] + .3*n['outflow']
+                  for n in snapshot('2014-12-04T08:30:00Z')['nodes']}
+        for r in mixed:
+            for key, value in r['flows'].items():
+                expected = .7*incoming[r['id']]['flows'][key] + .3*outgoing[r['id']]['flows'][key]
+                self.assertAlmostEqual(value, expected)
+            replay = sum(.5 + (actual[u] + actual[v])/400
+                         for u, v in zip(r['path'], r['path'][1:]))
+            self.assertAlmostEqual(r['replay'], replay, delta=.00051)
+        for ratio, single in [(1, incoming), (0, outgoing)]:
+            route = plan(dataset='combined', inflow_weight=ratio)
+            for key in ('flows', 'path', 'total', 'replay'):
+                self.assertEqual(route[key], single['weighted'][key])
+        for invalid in (-1, 1.1, 'nan'):
+            with self.assertRaises(ValueError):
+                plan(dataset='combined', inflow_weight=invalid)
+
     def test_algorithms(self):
         for a, b in [('0', '74'), ('33', '6'), ('56', '56')]:
             for w in [0, .5, 1]:

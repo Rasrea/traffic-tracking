@@ -9,6 +9,10 @@ import RouteMap from '../components/RouteMap.vue'
 
 const { query } = useRoute()
 const forecast = ref(query.forecast || 'weighted')
+const initialWeight = Number(query.inflow_weight ?? 0.5)
+const inflowPercent = ref(
+  initialWeight >= 0 && initialWeight <= 1 ? Math.round(initialWeight * 100) : 50,
+)
 const form = reactive({
   region: query.region || defaultRegion,
   day: query.day || defaultDay,
@@ -21,7 +25,14 @@ const form = reactive({
 })
 const { data: map, error: mapError } = useRequest((signal) => getMap(signal, form.region))
 const { data: comparison, error } = useRequest((signal) =>
-  compareRoutes({ ...form, alpha: form.alpha / 100 }, signal),
+  compareRoutes(
+    {
+      ...form,
+      alpha: form.alpha / 100,
+      ...(form.dataset === 'combined' ? { inflow_weight: inflowPercent.value / 100 } : {}),
+    },
+    signal,
+  ),
 )
 const route = computed(() => comparison.value?.find((r) => r.id === forecast.value))
 const selected = ref(null)
@@ -69,10 +80,26 @@ function swap() {
         </label>
         <label>
           交通指标
-          <select v-model="form.dataset">
+          <select v-model="form.dataset" aria-label="交通指标">
             <option value="inflow">区域流入</option>
             <option value="outflow">区域流出</option>
+            <option value="combined">流入流出加权和</option>
           </select>
+        </label>
+        <label v-if="form.dataset === 'combined'">
+          流入 {{ inflowPercent }}%
+          <span>流出 {{ 100 - inflowPercent }}%</span>
+          <input
+            type="range"
+            aria-label="流入权重"
+            min="0"
+            max="100"
+            step="1"
+            v-model.number="inflowPercent"
+          />
+          <small>
+            加权流量 = 流入量 × {{ inflowPercent }}% + 流出量 × {{ 100 - inflowPercent }}%
+          </small>
         </label>
         <label v-for="(label, key) in { start: '起点', end: '终点' }">
           {{ label }}

@@ -116,6 +116,20 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   find('.street-info button').click()
   await setImmediate()
   assert.equal(find('.chosen'), null)
+  const indicator = find('[aria-label="交通指标"]')
+  indicator.value = 'combined'
+  indicator.dispatchEvent(new window.Event('change'))
+  await setImmediate()
+  const slider = find('[aria-label="流入权重"]')
+  assert.equal(slider.value, '50')
+  slider.value = '70'
+  slider.dispatchEvent(new window.Event('input'))
+  await setImmediate()
+  const mixed = requests.at(-1).searchParams
+  assert.equal(mixed.get('dataset'), 'combined')
+  assert.equal(mixed.get('inflow_weight'), '0.7')
+  assert.equal(mixed.get('alpha'), '0.5')
+  assert.match(find('aside').textContent, /流出 30%/)
   for (const [region, label] of [
     ['brooklyn', '布鲁克林'],
     ['queens', '皇后区'],
