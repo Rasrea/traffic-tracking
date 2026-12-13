@@ -38,16 +38,18 @@
       <small>{{datasets[dataset]}}　/　每 {{roads?15:30}} 分钟 · 流量单位为辆</small>
       <h2>全网误差排名</h2>
       <strong>{{report.count}} 次预测 / 算法</strong>
-      <p>{{Object.keys(report.observations).length}} 个位置 × {{report.times.length}} 个时段。每次只看前 {{report.window}} 个时段，预测下一段，再与观测比较。</p>
+      <p>{{Object.keys(report.observations).length}} 个位置 × {{report.times.length}} 个时段。常规模型用连续 {{report.window}} 个时段预测下一段。</p>
+      <p v-if="!roads">ATFM 用最近 4 个时段、前两天同一时段和外部特征。所有模型均按 75 个区域计分。原版测试期为 12 月 4 日至 31 日。</p>
+      <p v-if="report.notice" role="status">{{report.notice}}</p>
       <div class="scroll"><table class="scores">
         <thead><tr><th>算法</th><th>MAE</th><th>MSE（辆²）</th><th>RMSE</th><th>偏差</th><th>导航</th></tr></thead>
         <tbody><tr v-for="r in ranking" :key="r.id">
           <td>{{r.name}}<div class="bar" :style="{background:r.color,width:100*r[metric]/(ranking.at(-1)[metric]||1)+'%'}"></div></td>
           <td v-for="key in ['mae','mse','rmse','bias']" :class="{active:key===metric}">{{r[key].toFixed(2)}}</td>
-          <td><a :href="navigationUrl(r.id)">{{roads?'回放':'试用'}}</a></td>
+          <td><span v-if="r.id==='atfm'">仅区域</span><a v-else :href="navigationUrl(r.id)">{{roads?'回放':'试用'}}</a></td>
         </tr></tbody>
       </table></div>
-      <small>彩条表示所选误差，越短越好。邻域算法会参考相连道路或相邻区域，其余算法只看本地历史。</small>
+      <small>彩条表示所选误差，越短越好。邻域算法会参考相连道路或相邻区域。<span v-if="!roads">ATFM 使用全图信息。</span></small>
     </article>
     <article>
       <h2>单个位置的预测与观测</h2>
@@ -81,5 +83,5 @@
   </template>
 </section>
 </main>
-<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=20261213-mse"></script>
+<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=20261213-atfm"></script>
 </body></html>

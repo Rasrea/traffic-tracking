@@ -19,7 +19,7 @@
 
 ## 🚀 快速启动
 
-准备 **Python 3.10 或更高版本**和现代浏览器。后端使用 Python 标准库，前端已包含 Vue 3.5.13，无需安装额外依赖。
+准备 **Python 3.10 或更高版本**和现代浏览器。基础功能只需 Python 标准库，前端已包含 Vue 3.5.13。纽约区域的 ATFM 预测另需 NumPy 和 PyTorch。
 
 1. 在 GitHub 仓库页面选择 **Code → Download ZIP**，解压后进入包含 `run.py` 的目录。
 2. 在该目录打开终端，根据系统运行下面的命令。
@@ -29,6 +29,14 @@
 | --- | --- |
 | Windows | `py run.py` |
 | macOS、Linux、WSL | `python3 run.py` |
+
+### 使用 ATFM 评估纽约区域流量
+
+在已安装 NumPy 和 PyTorch 的环境里启动服务。新环境可以先执行 `python3 -m pip install numpy torch`。打开[预测评估](http://127.0.0.1:8000/evaluation.html)，选择纽约出租车流入或流出，默认日期为 2014-12-04。缺少依赖时，页面会提示原因，仍可比较五种常规模型。
+
+- ATFM 使用最近 4 个半小时、昨天和前天同一时段的流入和流出。目标时刻使用上一时段的气象记录。1 月 3 日开始有足够历史，原版留作测试的日期为 12 月 4 日至 31 日。
+- 每天滚动预测 48 次，每次使用当时已有的真实历史。六种模型都按 75 个区域计分。原版测试脚本使用 64 个区域的掩码，因此两处 RMSE 不能直接比较。
+- [模型代码](backend/prediction/atfm/)使用原版 TaxiNYC 权重 `backend/model/ATFM`，自动选择 CUDA 或 CPU。随附的 `features.npz` 由原项目的时间、节假日和气象处理代码生成。只有重新导出时才需安装 h5py 并执行 `python3 backend/prediction/atfm/export_features.py ../ATFM`。
 
 > 💡 页面需要通过本地服务读取数据。直接双击 HTML 文件会导致数据加载失败。首次打开纽约数据时，程序会校验并缓存全年记录，请稍等片刻。
 
@@ -63,7 +71,7 @@
 | 观测对象 | 7 个地点之间的 10 条双向道路 | 15 行 × 5 列，共 75 个区域 |
 | 连接含义 | 可以通行的模拟道路 | 上下左右相邻，共 130 条无向边 |
 | 记录内容 | 每 15 分钟的路段车流 | 每 30 分钟的区域流入量和流出量，时间为 UTC |
-| 预测依据 | 回放时使用前 3 个时段 | 使用前 6 个时段 |
+| 预测依据 | 回放时使用前 3 个时段 | 常规模型使用前 6 个时段，ATFM 使用近期和跨天历史 |
 | 评估范围 | 07:45、08:00、08:15 | 2014-01-02 至 2014-12-31，按天选择 |
 | 每个算法的样本量 | 10 条路 × 3 个时段，共 30 次 | 每天 75 个区域 × 48 个时段，共 3,600 次 |
 
@@ -189,7 +197,7 @@ def recent_two(sites):
 | [单次规划](http://127.0.0.1:8000/api/route?start=A&end=G&alpha=0.5&forecast=weighted&search=dijkstra&cost=blend&target=08:00) · `/api/route` | 路线、路段详情、预测代价 `total` 和回放代价 `replay` |
 | [路线比较](http://127.0.0.1:8000/api/compare?target=08:00) · `/api/compare` | 固定导航参数，比较各个预测算法选出的路线 |
 | [模拟路网](http://127.0.0.1:8000/api/evaluate?dataset=roads) · `/api/evaluate` | 观测数据、模型预测和误差 |
-| [纽约区域](http://127.0.0.1:8000/api/evaluate?dataset=inflow&day=2014-01-02) · `/api/evaluate` | 按天评估区域流入，将 `dataset` 改为 `outflow` 可评估流出 |
+| [纽约区域](http://127.0.0.1:8000/api/evaluate?dataset=inflow&day=2014-12-04) · `/api/evaluate` | 按天评估区域流入，将 `dataset` 改为 `outflow` 可评估流出 |
 | [纽约网格](http://127.0.0.1:8000/api/nyctaxi?time=2014-01-01T00:00:00Z) · `/api/nyctaxi` | 指定时段的区域流量与相邻关系 |
 
 ### ✅ 运行测试

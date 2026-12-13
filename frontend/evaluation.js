@@ -1,9 +1,9 @@
 import {get} from './api.js'
 
-const colors=['#315ad4','#be4f20','#8e45bc','#008279','#c12a65']
+const colors=['#315ad4','#be4f20','#8e45bc','#008279','#c12a65','#946200']
 Vue.createApp({
   data:()=>({
-    dataset:'roads',day:'2014-01-02',report:null,error:'',revision:0,
+    dataset:'roads',day:'2014-12-04',report:null,error:'',revision:0,
     site:'AD',metric:'mae',target:'08:00',visible:[],
     datasets:{roads:'模拟路网 · 路段车流',inflow:'纽约出租车 · 区域流入',outflow:'纽约出租车 · 区域流出'}
   }),
