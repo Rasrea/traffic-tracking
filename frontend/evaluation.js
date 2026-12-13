@@ -11,7 +11,8 @@ Vue.createApp({
   computed:{
     roads(){return this.dataset==='roads'},
     ranking(){
-      return this.report.results.map((r,i)=>({...r,color:colors[i%colors.length]}))
+      // 已启动的旧版服务只返回未舍入的 RMSE，可用它还原 MSE。
+      return this.report.results.map((r,i)=>({...r,mse:r.mse ?? r.rmse ** 2,color:colors[i%colors.length]}))
         .sort((a,b)=>a[this.metric]-b[this.metric])
     },
     lines(){

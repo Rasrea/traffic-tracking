@@ -19,9 +19,10 @@
   </label>
   <label>排名依据
     <select v-model="metric"><option value="mae">平均绝对误差 · MAE</option>
+      <option value="mse">均方误差 · MSE</option>
       <option value="rmse">均方根误差 · RMSE</option></select>
   </label>
-  <p>MAE 看平均差多少辆。RMSE 会给较大的误差更重的惩罚。两者都越小越好。</p>
+  <p>MAE 看平均差多少辆。MSE 把误差平方后取平均，对大误差更敏感。RMSE 是 MSE 的平方根。三项都越小越好。</p>
   <p>偏差是预测减去观测的平均值。正数表示整体偏高，负数表示整体偏低。</p>
   <label v-if="roads && report">带入导航的回放时段
     <select v-model="target"><option v-for="t in report.times">{{t}}</option></select>
@@ -34,15 +35,15 @@
   <article v-else-if="!report" role="status">正在读取数据并逐时段评估…</article>
   <template v-else>
     <article>
-      <small>{{datasets[dataset]}}　/　每 {{roads?15:30}} 分钟 · 单位为辆</small>
+      <small>{{datasets[dataset]}}　/　每 {{roads?15:30}} 分钟 · 流量单位为辆</small>
       <h2>全网误差排名</h2>
       <strong>{{report.count}} 次预测 / 算法</strong>
       <p>{{Object.keys(report.observations).length}} 个位置 × {{report.times.length}} 个时段。每次只看前 {{report.window}} 个时段，预测下一段，再与观测比较。</p>
       <div class="scroll"><table class="scores">
-        <thead><tr><th>算法</th><th>MAE</th><th>RMSE</th><th>偏差</th><th>导航</th></tr></thead>
+        <thead><tr><th>算法</th><th>MAE</th><th>MSE（辆²）</th><th>RMSE</th><th>偏差</th><th>导航</th></tr></thead>
         <tbody><tr v-for="r in ranking" :key="r.id">
           <td>{{r.name}}<div class="bar" :style="{background:r.color,width:100*r[metric]/(ranking.at(-1)[metric]||1)+'%'}"></div></td>
-          <td v-for="key in ['mae','rmse','bias']" :class="{active:key===metric}">{{r[key].toFixed(2)}}</td>
+          <td v-for="key in ['mae','mse','rmse','bias']" :class="{active:key===metric}">{{r[key].toFixed(2)}}</td>
           <td><a :href="navigationUrl(r.id)">{{roads?'回放':'试用'}}</a></td>
         </tr></tbody>
       </table></div>
@@ -80,5 +81,5 @@
   </template>
 </section>
 </main>
-<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=20261213"></script>
+<script src="vendor/vue.global.js"></script><script type="module" src="evaluation.js?v=20261213-mse"></script>
 </body></html>

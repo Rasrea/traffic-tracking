@@ -11,6 +11,7 @@ class EvaluationTests(unittest.TestCase):
     def test_metrics(self):
         scores = metrics([-3, 4])
         self.assertEqual(scores['mae'], 3.5)
+        self.assertEqual(scores['mse'], 12.5)
         self.assertAlmostEqual(scores['rmse'], (25 / 2) ** .5)
         self.assertEqual(scores['bias'], .5)
 
@@ -29,6 +30,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(data['count'], 30)
         self.assertEqual({r['id'] for r in data['results']}, set(MODELS))
         for row in data['results']:
+            self.assertAlmostEqual(row['mse'], row['rmse'] ** 2)
             for i, time in enumerate(data['times']):
                 route = plan(target=time, forecast=row['id'])
                 for key, flows in row['series'].items():
@@ -53,6 +55,8 @@ class EvaluationTests(unittest.TestCase):
             data = evaluate(field)
             self.assertEqual(data['count'], 3600)
             self.assertEqual(data['times'][-1], '23:30')
+            for row in data['results']:
+                self.assertAlmostEqual(row['mse'], row['rmse'] ** 2)
             if field == 'inflow':
                 self.assertEqual(data['observations']['0'][0], truth['0'])
         for params in [('bad',), ('inflow', '2014-01-01'), ('outflow', '2015-01-01')]:

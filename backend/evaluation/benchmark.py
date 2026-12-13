@@ -6,8 +6,9 @@ from .windows import road_windows, taxi_windows, TAXI_WINDOW
 
 def metrics(errors):
     count = len(errors)
+    mse = sum(e * e for e in errors) / count
     return dict(mae=sum(abs(e) for e in errors) / count,
-                rmse=sqrt(sum(e * e for e in errors) / count),
+                mse=mse, rmse=sqrt(mse),
                 bias=sum(errors) / count)
 
 
