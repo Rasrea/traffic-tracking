@@ -24,6 +24,16 @@ const { data: comparison, error } = useRequest((signal) =>
   compareRoutes({ ...form, alpha: form.alpha / 100 }, signal),
 )
 const route = computed(() => comparison.value?.find((r) => r.id === forecast.value))
+const selected = ref(null)
+const mapPanel = ref(null)
+watch(route, () => {
+  selected.value = null
+})
+function locate(index) {
+  if (!map.value.streets) return
+  selected.value = index
+  mapPanel.value?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+}
 watch(comparison, (rows) => {
   if (rows && !route.value) forecast.value = 'weighted'
 })
@@ -83,13 +93,13 @@ function swap() {
           </small>
         </label>
         <label>
-          路径算法
+          最短路径算法
           <select v-model="form.search">
             <option v-for="(name, id) in map.options.search" :value="id">{{ name }}</option>
           </select>
         </label>
         <label>
-          预测算法
+          流量预测算法
           <select v-model="forecast">
             <option v-for="r in comparison" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
@@ -120,9 +130,47 @@ function swap() {
             所选端点所在网格缺少可达道路点，已取附近网格的道路点。里程从图上的标记位置计算。
           </p>
           <p v-if="route.notice">{{ route.notice }}</p>
-          <StreetMap v-if="map.streets" :network="map" :result="route" />
+          <div v-if="map.streets" ref="mapPanel">
+            <StreetMap v-model:selected="selected" :network="map" :result="route" />
+          </div>
           <RouteMap v-else :network="map" :result="route"></RouteMap>
           <small>蓝色为推荐路线，橙色越深表示预测流量越大。悬停查看数值。</small>
+        </article>
+        <article>
+          <h2>沿途{{ map.streets ? '道路' : '区域' }}</h2>
+          <small v-if="map.streets && route.segments.length">
+            点击任意一行定位街道。序号与地图上的圆形标记一致。
+          </small>
+          <table v-if="route.segments.length">
+            <thead>
+              <tr>
+                <th>{{ map.streets ? '街道' : '区域' }}</th>
+                <th>{{ map.streets ? '距离 (m)' : '到达区域预测（辆）' }}</th>
+                <th>预测代价</th>
+                <th>实际代价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(s, i) in route.segments"
+                :key="i"
+                :class="{ locatable: map.streets, chosen: selected === i }"
+                @click="locate(i)"
+              >
+                <td v-if="map.streets">
+                  <button class="street-name" :aria-pressed="selected === i">
+                    <span>{{ i + 1 }}</span>
+                    {{ s.name }}
+                  </button>
+                </td>
+                <td v-else>{{ s.u }} → {{ s.v }}</td>
+                <td>{{ map.streets ? s.meters.toFixed(1) : route.flows[s.v].toFixed(1) }}</td>
+                <td>{{ s.weight.toFixed(3) }}</td>
+                <td>{{ s.observed.toFixed(3) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else>你已经在目的地。</p>
         </article>
         <article>
           <h2>同一时段的路线对比</h2>
@@ -150,31 +198,48 @@ function swap() {
             </tbody>
           </table>
         </article>
-        <article>
-          <h2>沿途{{ map.streets ? '道路' : '区域' }}</h2>
-          <table v-if="route.segments.length">
-            <thead>
-              <tr>
-                <th>{{ map.streets ? '街道' : '区域' }}</th>
-                <th>{{ map.streets ? '距离 (m)' : '到达区域预测（辆）' }}</th>
-                <th>预测代价</th>
-                <th>实际代价</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="s in route.segments">
-                <td v-if="map.streets">{{ s.name }}</td>
-                <td v-else>{{ s.u }} → {{ s.v }}</td>
-                <td>{{ map.streets ? s.meters.toFixed(1) : route.flows[s.v].toFixed(1) }}</td>
-                <td>{{ s.weight.toFixed(3) }}</td>
-                <td>{{ s.observed.toFixed(3) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-else>你已经在目的地。</p>
-        </article>
       </section>
       <p v-else-if="!error" role="status">正在读取纽约流量并比较路线…</p>
     </div>
   </main>
 </template>
+
+<style scoped>
+.locatable {
+  cursor: pointer;
+}
+.locatable:hover {
+  background: #eef4ff;
+}
+.chosen,
+.chosen:hover {
+  background: #f4edff;
+  color: #6322b5;
+}
+.street-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: #1749b8;
+  text-align: left;
+}
+.street-name span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  color: white;
+  background: #18449a;
+  font-weight: 600;
+}
+.chosen .street-name {
+  color: #6322b5;
+  font-weight: 700;
+}
+.chosen .street-name span {
+  background: #7922c2;
+}
+</style>

@@ -49,6 +49,15 @@ class StreetNavigation(unittest.TestCase):
             for r in rows:
                 self.assertEqual(r['path'][0], network.anchors['0'])
                 self.assertEqual(r['path'][-1], network.anchors['74'])
+                cursor = 0
+                for segment in r['segments']:
+                    self.assertEqual(segment['path_start'], cursor)
+                    cursor = segment['path_end']
+                    points = r['path'][segment['path_start']:cursor + 1]
+                    edges = [network.roads[a, b] for a, b in zip(points, points[1:])]
+                    self.assertEqual({edge[0] for edge in edges}, {segment['name']})
+                    self.assertAlmostEqual(sum(edge[1] for edge in edges), segment['meters'])
+                self.assertEqual(cursor, len(r['path']) - 1)
                 meters = sum(network.roads[u, v][1] for u, v in zip(r['path'], r['path'][1:]))
                 self.assertAlmostEqual(meters, r['meters'], delta=.051)
                 self.assertAlmostEqual(r['total'], meters/1000, delta=.00051)

@@ -93,12 +93,15 @@ class Streets:
         path = solve(graph, self.anchors[start], self.anchors[end])
         # 合并同名连续道路，保留原始折线供绘图。观测值只参与路线确定后的计分。
         segments = []
-        for u, v in zip(path, path[1:]):
+        for index, (u, v) in enumerate(zip(path, path[1:])):
             edge = self.roads[u, v]
             name, meters, _ = edge
             if not segments or segments[-1]['name'] != name:
-                segments.append(dict(name=name, meters=0., weight=0., observed=0.))
+                segments.append(dict(name=name, meters=0., weight=0., observed=0.,
+                                     path_start=index))
             segment = segments[-1]
+            # 首尾均为 path 内的位置，相邻街道共用转弯处的一个点。
+            segment['path_end'] = index + 1
             segment['meters'] += meters
             segment['weight'] += graph[u][v]
             segment['observed'] += cost(edge, actual)

@@ -1,5 +1,15 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { streetLabels } from './streetLabels'
+const selected = defineModel('selected', { default: null })
+const hover = ref(null)
+const active = computed(() => hover.value ?? selected.value)
+const labels = computed(() => (props.compact ? [] : streetLabels(street.value, props.result)))
+const current = computed(() => labels.value[active.value])
+function toggle(i) {
+  selected.value = selected.value === i ? null : i
+  hover.value = null
+}
 const props = defineProps({ network: Object, result: Object, compact: Boolean })
 const street = computed(() => props.network.streets)
 const showFlow = ref(true)
@@ -32,6 +42,20 @@ const cellHeight = computed(() => street.value.height / 15)
         显示近似流量分布
       </label>
       <small>↑ 北　·　{{ street.date.slice(0, 7) }} OSM 路网</small>
+    </div>
+    <div class="street-info" aria-live="polite" v-if="labels.length">
+      <template v-if="current">
+        <div>
+          <strong>{{ active + 1 }} · {{ current.segment.name }}</strong>
+          <small>
+            {{ current.segment.meters.toFixed(1) }} m　预测代价
+            {{ current.segment.weight.toFixed(3) }}　实际代价
+            {{ current.segment.observed.toFixed(3) }}
+          </small>
+        </div>
+        <button v-if="selected !== null" @click="toggle(selected)">查看全程</button>
+      </template>
+      <template v-else>点击蓝色路线或圆形序号查看街道，也可以从下方表格定位。</template>
     </div>
     <svg
       :viewBox="[-75, -75, street.width + 150, street.height + 150].join(' ')"
@@ -68,6 +92,63 @@ const cellHeight = computed(() => street.value.height / 15)
         <path :d="links" stroke="#667d8e" stroke-opacity=".56" stroke-width="5" />
         <polyline :points="line" stroke="white" stroke-width="32" />
         <polyline :points="line" stroke="#2356d5" stroke-width="19" />
+      </g>
+      <g
+        v-if="current"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        pointer-events="none"
+      >
+        <polyline :points="current.points" stroke="white" stroke-width="50" />
+        <polyline :points="current.points" stroke="#7922c2" stroke-width="35" />
+      </g>
+      <g
+        v-for="(item, i) in labels"
+        :key="'line' + i"
+        class="street-target"
+        @mouseenter="hover = i"
+        @mouseleave="hover = null"
+        @click="toggle(i)"
+      >
+        <title>
+          {{ i + 1 }} · {{ item.segment.name }} · {{ item.segment.meters.toFixed(1) }} m
+        </title>
+        <polyline :points="item.points" fill="none" stroke="transparent" stroke-width="58" />
+      </g>
+      <g
+        v-for="(item, i) in labels"
+        :key="'badge' + i"
+        class="street-target"
+        role="button"
+        tabindex="0"
+        :aria-label="i + 1 + ' · ' + item.segment.name"
+        :aria-pressed="selected === i"
+        @mouseenter="hover = i"
+        @mouseleave="hover = null"
+        @click="toggle(i)"
+        @keydown.enter.prevent="toggle(i)"
+        @keydown.space.prevent="toggle(i)"
+      >
+        <line
+          :x1="item.x"
+          :y1="item.y"
+          :x2="item.badge[0]"
+          :y2="item.badge[1]"
+          :stroke="active === i ? '#7922c2' : '#18449a'"
+          stroke-width="7"
+        />
+        <circle
+          :cx="item.badge[0]"
+          :cy="item.badge[1]"
+          r="48"
+          stroke="white"
+          stroke-width="8"
+          :fill="active === i ? '#7922c2' : '#18449a'"
+        />
+        <text :x="item.badge[0]" :y="item.badge[1] + 19" fill="white" font-size="56">
+          {{ i + 1 }}
+        </text>
       </g>
       <g
         v-for="[id, label] in markers"
@@ -109,5 +190,36 @@ svg {
   background: #f5f8fb;
   max-height: 610px;
   margin: 8px 0;
+}
+.street-target {
+  cursor: pointer;
+}
+.street-target:focus-visible circle {
+  stroke: #fbb725;
+  stroke-width: 13;
+}
+.street-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  min-height: 68px;
+  background: #f4f1fc;
+  color: #503489;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.street-info strong {
+  font-size: 16px;
+  color: #6322b5;
+}
+.street-info button {
+  width: auto;
+  flex: none;
+  margin: 0;
+  background: white;
+  color: #6322b5;
 }
 </style>

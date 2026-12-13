@@ -27,12 +27,15 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   const row = { id: 'atfm', name: 'ATFM', mae: 1, mse: 1, rmse: 1, bias: 0, series: { 0: [1, 2] } }
   const route = {
     ...row,
-    path: [0, 1],
+    path: [0, 2, 1],
     start: '0',
     end: '1',
     meters: 320,
     region: 'midtown',
-    segments: [{ name: 'Test Avenue', meters: 320, weight: 1, observed: 2 }],
+    segments: [
+      { name: 'Test Avenue', path_start: 0, path_end: 1, meters: 140, weight: 0.3, observed: 0.7 },
+      { name: '7th Avenue', path_start: 1, path_end: 2, meters: 180, weight: 0.7, observed: 1.3 },
+    ],
     flows: { 0: 1, 1: 2 },
     total: 1,
     replay: 2,
@@ -55,6 +58,7 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
         points: [
           [0, 0],
           [200, 100],
+          [90, 50],
         ],
         links: [[0, 1]],
         width: 1000,
@@ -100,6 +104,18 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   assert.equal(params.get('region'), 'midtown')
   assert.match(find('section').textContent, /Test Avenue/)
   assert.match(find('section').textContent, /0.32 km/)
+  document.querySelectorAll('.street-name')[1].click()
+  await setImmediate()
+  assert.match(find('.street-info').textContent, /7th Avenue/)
+  assert.equal(find('polyline[stroke="#7922c2"]').getAttribute('points'), '90,50 200,100')
+  find('.street-target[role="button"]').dispatchEvent(
+    new window.MouseEvent('click', { bubbles: true }),
+  )
+  await setImmediate()
+  assert.equal(find('.chosen .street-name').textContent.trim().includes('Test Avenue'), true)
+  find('.street-info button').click()
+  await setImmediate()
+  assert.equal(find('.chosen'), null)
   for (const [region, label] of [
     ['brooklyn', '布鲁克林'],
     ['queens', '皇后区'],
