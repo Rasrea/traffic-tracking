@@ -15,7 +15,14 @@ Vue.createApp({
     },
     peak(){return Math.max(1,...this.graph.nodes.map(n=>n[this.metric]))}
   },
-  mounted(){this.refresh()},
+  mounted(){
+    const time=new URLSearchParams(location.search).get('time')
+    if(/^2014-\d{2}-\d{2}T([01]\d|2[0-3]):(00|30):00Z$/.test(time)){
+      this.day=time.slice(0,10)
+      this.slot=Number(time.slice(11,13))*2+Number(time.slice(14,16))/30
+    }
+    this.refresh()
+  },
   methods:{
     x(n){return 40+80*n.column_id},
     y(n){return 30+60*n.row_id},

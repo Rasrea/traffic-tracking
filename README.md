@@ -1,59 +1,67 @@
-# 行迹 · 智能导航实验室
+# 行迹 · 导航与时空预测实验室
 
-## 快速启动
+同一个预测函数可以参加误差评估，也可以给导航提供下一时段的车流。可以分别观察两个问题。预测值与观测差多少？用预测值选出的路线，按当时的观测重新评分，代价是多少？
 
-解压后在 navigator 目录打开终端，使用 Python 3.10 或更高版本。Windows 运行 `py run.py`，WSL、Linux 或 macOS 运行 `python3 run.py`。浏览器访问 http://127.0.0.1:8000 。不要双击 HTML。Ctrl+C 停止。端口被占用时修改 run.py 末尾的端口与打印地址。项目内置 Vue 3.5.13，无需 npm、pip 或外网。仅供本地学习使用。
+## 启动与第一次实验
 
-## 第一次实验
+使用 Python 3.10 或更高版本，在项目目录运行 `python3 run.py`，Windows 运行 `py run.py`。内置 Vue，无需安装依赖。浏览器打开 [系统总览](http://127.0.0.1:8000/)。从左侧菜单进入纽约区域网络、[预测评估](http://127.0.0.1:8000/evaluation.html) 或 [导航实验](http://127.0.0.1:8000/navigation.html)。手机上菜单在顶部。总览可以选择纽约历史时段，点击图表下方的链接查看同时段的区域网络。Ctrl+C 停止本地服务。
 
-保持西站到东站和加权移动平均。拖到 100%，直行 AD、DG 合计 4 km。拖回 50%，经 AB、BC、CG 共 5.2 km。蓝线为推荐路线，路上数字为公里数，圆点按负荷率分色，低于 70% 为绿，70% 到不足 100% 为黄，其余为红。换成简单移动平均，观察市中心道路预测流量如何下降。切换寻路算法时，若代价相同，出现相同路线很正常。
+1. 在预测评估页保留“模拟路网”，查看全网排名。选择 AD 路段，观察哪条线更接近观测。勾选框只控制曲线显示。
+2. 选择 08:00，点击“邻域趋势外推”旁的“回放”。保持西站到东站、距离权重 50%。加权移动平均选 A → D → G，回放代价 6.706。邻域趋势外推选 A → B → C → G，回放代价 5.665。后者多走 1.2 公里，但在这组模拟车流下避开了较拥堵的市中心。
+3. 把距离权重调到 100%。此时车流不影响代价，各算法都选 4 公里的路线。也可切换 Dijkstra 和 Bellman-Ford，检查相同条件下的最小代价。
+4. 在评估页切换纽约出租车区域流入或流出。选一天，查看 75 个区域的误差。点击“试用”将带着算法名称进入导航，用模拟路段数据重新预测。原始观测可在[纽约区域数据](http://127.0.0.1:8000/nyctaxi.html)查看。
 
-## 阅读代码的顺序
+## 项目结构
 
-1. frontend/app.js 管理选择和请求版本，api.js 负责通信，map.js 只画 SVG。index.html 组织页面，style.css 管理布局。
-2. run.py 同源托管静态文件和 JSON 接口。GET /api/map 返回节点、道路和策略选项。GET /api/route?start=A&end=G&alpha=0.5&forecast=weighted&search=dijkstra&cost=blend 返回 path 节点序列、segments 路段编号、km 总里程、total 总代价、details 全部路段详情。反向行驶仍使用原道路编号。非法参数返回 HTTP 400。
-3. backend/network.py 保存无向简单图，不支持平行边。节点坐标仅用于示意。每条道路有 07:00 到 08:30 的 6 个连续 15 分钟观测。容量和车流使用相同时间单位。
-4. backend/service.py 串联策略。forecast.py 一次预测全图，简单平均等权，加权平均按 1 到 6 递增，除以 21。cost.py 设 r 为预测流量除以容量，d 为里程。代价 = αd + (1−α)d(1+r²)。这是教学假设，α 为 0 也保留基础距离。全程使用同一时段预测。search.py 在非负加权图上求和最小，按前驱回溯。内部保留精度，页面四舍五入。
-5. backend/registry.py 将策略名称映射到函数。Python 函数可以像参数一样传递，因而无需为每个简单算法额外创建类。
+| 位置 | 职责 |
+| --- | --- |
+| backend/network.py、nyctaxi.py | 提供模拟路网、纽约网格和观测 |
+| backend/prediction/data.py | 截取路段历史，找出共用路口的邻居 |
+| backend/prediction/models.py、prediction/__init__.py | 实现算法、登记名称并统一检查预测输出 |
+| backend/evaluation/windows.py | 按时间依次取历史输入和下一段的观测答案 |
+| backend/evaluation/benchmark.py | 在同一批样本上运行每个模型，计算指标，整理曲线 |
+| backend/navigation/planner.py | 根据预测选路，再用留出的观测给路线评分 |
+| backend/cost.py、search.py、registry.py | 道路代价、寻路算法和策略选项 |
+| backend/service.py、forecast.py | 保留原来的配置、规划和移动平均导入入口 |
+| run.py | 提供静态网页与 JSON 接口 |
+| frontend/index.html、overview.js、menu.js | 系统总览和公共菜单 |
+| frontend/navigation.html、app.js、map.js | 导航设置、路线比较和地图 |
+| frontend/evaluation.html、evaluation.js | 评估设置、排名、曲线及逐时段数值 |
+| frontend/nyctaxi.html、nyctaxi.js | 原始区域流量浏览 |
 
-## 扩展实验
+## 如何保证比较公平
 
-在 forecast.py 写入以下函数。
+每次只看过去，预测下一个时段。预测结束后才用该时段的观测评分。时间向前移动一格，刚才的观测就可以进入下一轮历史。这叫滚动回测。
 
-~~~python
-def last_value(roads):
-    return {edge['id']: edge['history'][-1] for edge in roads}
-~~~
+- 模拟路网有 10 条双向路，每条有 6 次观测，每次覆盖 15 分钟。回测取前 3 段预测下一段，目标为 07:45、08:00、08:15，共 30 个样本。默认导航预测 08:30，沿用全部 6 次历史，没有对应观测，无法回放。模拟结果仅用于教学。
+- NYCTaxi 按 UTC 每半小时记录流入和流出。网格有 15 行、5 列，按上下左右连接，共 130 条无向边。评估取前 6 段预测下一段，每天 48 × 75 = 3600 个样本。零点需要前一晚历史，可评估日期为 2014-01-02 至 2014-12-31。首次查询会校验并缓存全年数据。区域流量不能直接当作路段车流。
+- 误差等于预测减观测。MAE 是误差绝对值的平均数，RMSE 是先平方、取平均再开方，偏差是误差的平均数。排名根据全部位置和时段的未舍入数值计算。不同数据集的流量规模不同，请在同一组样本内比较。
+- 导航按每条路的里程乘以 `1 + (1 - 距离权重) × (流量 / 容量)²` 计算代价，再沿路线相加。回放时固定选好的路线，只用观测替换预测流量。全程采用同一时段的流量。代价是教学模型折算的等效公里，不能解读为实测耗时。
 
-在 registry.py 末尾追加以下代码并重启服务、刷新浏览器。
+## 如何增加算法
 
-~~~python
-from .forecast import last_value
-strategies['forecast']['last'] = ('沿用上一时段', last_value)
-~~~
-
-新寻路函数接收 graph, start, end，返回节点列表。graph[u][v] 是综合代价。可参考现有策略注册。若引入 A*，不要直接用示意图像素距离作为公里下界。新代价函数接收 edge, flow, alpha，返回非负有限数。
-
-接入 PDFormer 时先准备与道路编号对应的时序训练集、拓扑、时间粒度和归一化参数。在预测策略中按训练顺序组织全图输入，加载匹配的权重并执行推理，反归一化后按道路编号返回流量。不要把区域出租车流入流出直接当作路段通行量。真实应用还需按方向建边，用实测速度或通行时间标定代价，并按预计到达时间选择预测时段。
-
-## 测试
-
-运行 `python3 -m unittest -v`，Windows 使用 `py -m unittest -v`。测试覆盖所有起终点组合、两种预测方法、三个权重、两种求解器，以及参数错误和不连通图。测试只验证程序行为，不能证明真实预测精度。
-
-## 纽约出租车区域网络
-
-启动后打开 [纽约出租车网络](http://127.0.0.1:8000/nyctaxi.html)。选择 2014 年的日期，拖动时间滑块，点击圆点查看该区域每半小时的流入和流出。时间沿用数据中的 UTC。颜色按当前时段的最大值缩放，跨时段比较请看数值。
-
-`backend/nyctaxi.py` 按行号、列号关联 NYCTaxi.geo 与 NYCTaxi.grid。首次查询会校验并缓存全年数据。15 行 × 5 列共有 75 个区域，只连接上下左右相邻的区域，得到 130 条无向边。原始坐标为空，图中位置仅表示网格排列。区域流量无法直接换算为两点之间的车流量，因此模拟导航仍单独运行。
-
-在项目根目录可以用 Python 读取网络。
+在 backend/prediction/models.py 写一个函数。输入是全部位置组成的列表，每个位置有字符串编号 id、按时间排列的 history 和相邻编号 neighbors。输出是每个编号对应的有限非负流量。下面的例子用最近两段的平均值做预测。
 
 ```python
-from backend.nyctaxi import snapshot
-
-graph = snapshot('2014-01-01T00:00:00Z')
-print(graph['nodes'][0])  # 区域 0，流入 42，流出 32
-print(graph['edges'][:2])  # [(0, 1), (0, 5)]
+def recent_two(sites):
+    return {s['id']: sum(s['history'][-2:]) / 2 for s in sites}
 ```
 
-网页接口 `GET /api/nyctaxi?time=2014-01-01T00:00:00Z` 返回同样的数据。省略时间时默认取全年第一个时段。
+在 backend/prediction/__init__.py 的 MODELS 字典里加一项 `'recent_two': ('最近两段平均', models.recent_two),`，重启并刷新。评估和导航会自动列出新算法。
+
+现有三个时间基线分别用简单平均、从 1 递增的加权平均、最后一次观测。邻域加权平均将本地加权平均与邻居加权平均按 8 比 2 混合。邻域趋势外推用本地最新值加上本地和邻居最近一次变化量的均值，最低取零。这些都是无需训练的示例。接入训练模型时，需要匹配数据集、输入长度、时间粒度、位置顺序、归一化和权重，训练阶段也要排除评估时段。
+
+在 backend/registry.py 可以登记新的寻路函数或代价函数。寻路函数接收 graph、start、end，返回节点序列。代价函数接收 edge、flow、alpha，返回有限非负数。节点像素坐标只用于画图。
+
+## 接口与测试
+
+| GET 接口 | 内容 |
+| --- | --- |
+| /api/map | 地图、可选算法与目标时段 |
+| /api/route?start=A&end=G&alpha=0.5&forecast=weighted&search=dijkstra&cost=blend&target=08:00 | 路线、路段详情、预测代价 total 和回放代价 replay |
+| /api/compare?target=08:00 | 固定导航参数，比较各预测算法选出的路线。可传 start、end、alpha、search、cost |
+| /api/evaluate?dataset=roads | 模拟路网的观测、各模型预测和误差 |
+| /api/evaluate?dataset=inflow&day=2014-01-02 | 区域流入评估，outflow 表示流出 |
+| /api/nyctaxi?time=2014-01-01T00:00:00Z | 单个时段的纽约网格观测 |
+
+运行 `python3 -B -m unittest -v`，Windows 使用 `py -B -m unittest -v`。

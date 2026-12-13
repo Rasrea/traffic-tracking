@@ -1,32 +1,74 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>行迹 · 智能导航实验室</title><link rel="stylesheet" href="style.css">
-<body><header>◈　行迹　 /　智能导航实验室　<a href="nyctaxi.html">纽约出租车网络</a> <small>模拟路网　08:30 – 08:45</small></header>
+<title>系统总览 · 行迹智能交通实验室</title>
+<link rel="stylesheet" href="style.css?v=20261213">
+<link rel="stylesheet" href="overview.css?v=20261213">
+<body>
+<script src="menu.js?v=20261213"></script>
 <main id="app" v-cloak>
-<p role="alert" v-if="error">{{error}}</p>
-<div class="grid" v-if="map">
-<aside><h2>路线规划</h2>
-<label v-for="(label,key) in {start:'出发地',end:'目的地'}">{{label}}
-<select v-model="form[key]"><option v-for="(node,id) in map.nodes" :value="id">{{id}}　{{node.name}}</option></select></label>
-<button @click="swap">⇅　交换起终点</button>
-<label>距离权重 <b>{{form.alpha}}%</b>
-<input type="range" v-model.number="form.alpha" min="0" max="100" step="5">
-<small>优先避堵 <span>距离最短</span></small></label>
-<label v-for="(choices,key) in map.options">{{labels[key]}}
-<select v-model="form[key]"><option v-for="(name,id) in choices" :value="id">{{name}}</option></select></label>
-</aside>
-<section v-if="route">
-<article><small>推荐路线　·　{{route.segments.length}} 段</small>
-<h2>{{route.path.map(k=>map.nodes[k].name).join(' → ')}}</h2>
-<strong>{{route.km.toFixed(1)}} km</strong>　综合代价 {{route.total.toFixed(3)}}
-<road-map :network="map" :result="route"></road-map>
-<div class="legend">━ 推荐路线　 <i>●</i> 低负荷　<i>●</i> 较忙　<i>●</i> 达到或超过容量</div></article>
-<article><h2>沿途路段</h2>
-<table><thead><tr><th>路段</th><th>公里</th><th>预测车流</th><th>负荷率</th><th>代价</th></tr></thead>
-<tbody><tr v-for="(id,i) in route.segments"><td>{{route.path[i]}} → {{route.path[i+1]}}</td>
-<td>{{route.details[id].km}}</td><td>{{route.details[id].flow}}</td>
-<td>{{Math.round(route.details[id].load*100)}}%</td><td>{{route.details[id].weight}}</td></tr></tbody></table>
-<p v-if="!route.segments">你已经在目的地。</p>
-<small>车流单位为辆 / 15 分钟。综合代价越小越好，仅用于同一设置下比较路线。</small></article>
-</section></div></main>
-<script src="vendor/vue.global.js"></script><script type="module" src="app.js"></script></body></html>
+<h1>系统总览</h1>
+<article class="traffic">
+  <div class="heading">
+    <div><small>纽约出租车 · 历史观测</small><h2>区域流量</h2></div>
+    <div class="times">
+      <label>日期（UTC）<input type="date" v-model="day" min="2014-01-01" max="2014-12-31" @change="refresh"></label>
+      <label>时刻<select v-model="clock" @change="refresh">
+        <option v-for="time in times">{{time}}</option>
+      </select></label>
+    </div>
+  </div>
+  <p v-if="error" role="alert">{{error}}</p>
+  <p v-else-if="!graph" role="status">正在读取纽约区域数据…</p>
+  <template v-else>
+    <div class="stats">
+      <div>流入总量（辆）<strong>{{total('inflow')}}</strong></div>
+      <div>流出总量（辆）<strong>{{total('outflow')}}</strong></div>
+      <div>区域数量<strong>{{graph.nodes.length}}</strong></div>
+      <div>相邻连线<strong>{{graph.edges.length}}</strong></div>
+    </div>
+    <div class="heading">
+      <h3>流入与流出合计最多的 8 个区域</h3>
+      <small class="key">每 30 分钟 · 辆　<i></i>流入　<i></i>流出</small>
+    </div>
+    <div class="chart">
+      <div v-for="node in top" :key="node.id">
+        <div class="pair">
+          <div v-for="key in ['inflow','outflow']" :style="{height:node[key]/peak*100+'%'}">
+            <em>{{node[key]}}</em>
+          </div>
+        </div>
+        区域 {{node.id}}
+      </div>
+    </div>
+    <a :href="'nyctaxi.html?time='+graph.time">查看该时段的区域网络 →</a>
+  </template>
+</article>
+<div class="panels">
+  <article>
+    <small>模拟路网 · 平均绝对误差</small><h2>预测评估</h2>
+    <p v-if="reportError" role="alert">{{reportError}}</p>
+    <template v-else-if="ranking.length">
+      <div v-for="r in ranking" class="score">
+        {{r.name}}<b>{{r.mae.toFixed(2)}} 辆</b>
+        <div class="bar" :style="{width:100*r.mae/(ranking.at(-1).mae||1)+'%'}"></div>
+      </div>
+      <small>数值越小，预测越接近观测。</small>
+    </template>
+    <a href="evaluation.html">比较预测算法 →</a>
+  </article>
+  <article>
+    <small>模拟路网 · 08:30 预测</small><h2>导航实验</h2>
+    <p v-if="routeError" role="alert">{{routeError}}</p>
+    <template v-else-if="route">
+      {{route.path.map(id=>map.nodes[id].name).join(' → ')}} · {{route.km}} km
+      <road-map :network="map" :result="route"></road-map>
+    </template>
+    <a href="navigation.html">规划路线 →</a>
+  </article>
+</div>
+</main>
+<script src="vendor/vue.global.js"></script>
+<script type="module" src="overview.js?v=20261213"></script>
+</body></html>
