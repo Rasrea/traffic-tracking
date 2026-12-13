@@ -1,0 +1,17 @@
+# Python 虚拟环境和缓存
+.venv/
+__pycache__/
+
+# Vue 依赖和构建产物
+node_modules/
+dist/
+
+# 本地配置
+.env
+.env.local
+
+# 只忽略项目根目录下的 data 文件夹
+/data/
+
+# 忽略数据集
+backend/map_data/NYCTaxi
