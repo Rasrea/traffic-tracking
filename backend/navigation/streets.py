@@ -63,6 +63,7 @@ class Streets:
         width, height = (east - west) * horizontal, (north - south) * scale
         points = [((lon - west) * horizontal, (north - lat) * scale)
                   for lon, lat in data['points']]
+        self.points = points  # A* 与路段长度使用同一套未舍入的米制坐标。
         positions, _ = topology()
         cells = {rc: str(k) for k, rc in positions.items()}
         grid = [(5 * x / width, 15 * y / height) for x, y in points]

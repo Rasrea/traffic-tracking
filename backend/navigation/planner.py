@@ -1,5 +1,6 @@
 """纽约网格和离线街道的单时段选路。"""
-from functools import lru_cache
+from functools import lru_cache, partial
+from math import dist
 
 from ..evaluation.benchmark import evaluate
 from ..nyctaxi import topology
@@ -20,8 +21,22 @@ def _weight(values, u, v, alpha):
     return alpha + (1 - alpha) * (values[u] + values[v]) / 200
 
 
-def compare(start='0', end='74', alpha=.5, search='dijkstra', target='08:30',
-            dataset='inflow', day='2014-12-04', region='grid', inflow_weight=.5):
+def _estimate(network, positions, end, alpha):
+    # 流量代价非负，只估算距离部分，保证不高估剩余代价。
+    if network:
+        destination = network.points[network.anchors[end]]
+        return lambda node: alpha * dist(network.points[node], destination) / 1000
+    row, col = positions[int(end)]
+
+    def grid_distance(node):
+        r, c = positions[int(node)]
+        return alpha * (abs(row - r) + abs(col - c))
+
+    return grid_distance
+
+
+def compare(start='0', end='74', alpha=.5, search='astar', target='08:30',
+            dataset='combined', day='2014-12-04', region='grid', inflow_weight=.5):
     alpha = float(alpha)
     if not 0 <= alpha <= 1:
         raise ValueError('权重必须在 0 到 1 之间')
@@ -34,6 +49,8 @@ def compare(start='0', end='74', alpha=.5, search='dijkstra', target='08:30',
         raise ValueError('起终点必须是纽约网格区域编号')
     solve = strategies['search'][search][1]
     network = None if region == 'grid' else streets(region)
+    if search == 'astar':
+        solve = partial(solve, heuristic=_estimate(network, positions, end, alpha))
     if dataset not in ('inflow', 'outflow', 'combined'):
         raise ValueError('未知交通指标')
     ratio = float(inflow_weight) if dataset == 'combined' else float(dataset == 'inflow')
@@ -62,14 +79,16 @@ def compare(start='0', end='74', alpha=.5, search='dijkstra', target='08:30',
         else:
             route = _grid_route(start, end, flows, actual, alpha, solve, positions, edges)
         rows.append(dict(id=model['id'], name=model['name'], day=day, target=target,
-                         dataset=dataset, region=region, inflow_weight=ratio,
+                         dataset=dataset, region=region, search=search, inflow_weight=ratio,
                          flows={k: round(v, 5) for k, v in flows.items()}, notice=notice, **route))
     return sorted(rows, key=lambda r: r['replay'])
 
 
-def plan(start='0', end='74', alpha=.5, search='dijkstra', forecast='weighted',
-         target='08:30', dataset='inflow', day='2014-12-04', region='grid', inflow_weight=.5):
+def plan(start='0', end='74', alpha=.5, search='astar', forecast=None,
+         target='08:30', dataset='combined', day='2014-12-04', region='grid', inflow_weight=.5):
     rows = compare(start, end, alpha, search, target, dataset, day, region, inflow_weight)
+    if forecast is None:
+        forecast = 'atfm' if any(row['id'] == 'atfm' for row in rows) else 'weighted'
     for row in rows:
         if row['id'] == forecast:
             return row

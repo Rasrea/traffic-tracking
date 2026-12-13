@@ -128,10 +128,11 @@ const total = (key) => graph.value.nodes.reduce((sum, n) => sum + n[key], 0).toL
         </RouterLink>
       </article>
       <article>
-        <small>纽约区域流入 · {{ clock }} 预测</small>
+        <small>流入流出加权和（各 50%） · {{ clock }} 预测</small>
         <h2>导航实验</h2>
         <p v-if="routeError || mapError" role="alert">{{ routeError || mapError }}</p>
         <template v-else-if="route && map">
+          <small v-if="route.notice">{{ route.notice }}</small>
           <template v-if="map.streets">
             {{ map.regions[route.region] }} · {{ route.name }} ·
             {{ (route.meters / 1000).toFixed(2) }} km

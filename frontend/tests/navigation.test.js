@@ -67,7 +67,7 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
       },
       nodes: { 0: { row: 0, col: 0 }, 1: { row: 0, col: 1 } },
       edges: [['0', '1']],
-      options: { search: { dijkstra: 'Dijkstra' } },
+      options: { search: { astar: 'A*', dijkstra: 'Dijkstra' } },
       targets: ['08:30', '12:30'],
     },
     nyctaxi: {
@@ -96,6 +96,7 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   find('.scores a').click()
   await setImmediate()
   const params = requests.find((r) => r.pathname === '/api/compare').searchParams
+  assert.equal(params.get('search'), 'astar')
   assert.equal(params.get('target'), '12:30')
   assert.equal(params.get('day'), '2014-12-07')
   assert.equal(params.get('dataset'), 'outflow')
@@ -155,4 +156,22 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   await setImmediate()
   assert.ok(find('svg [role=button]'))
   assert.equal(document.title, '纽约区域网络 · 行迹')
+  fixtures.compare = [{ ...route, id: 'weighted', name: '加权移动平均' }, route]
+  find('nav a[href="/navigation"]').click()
+  await setImmediate()
+  assert.equal(find('[aria-label="交通指标"]').value, 'combined')
+  assert.equal(find('[aria-label="流入权重"]').value, '50')
+  assert.equal(find('[aria-label="最短路径算法"]').value, 'astar')
+  assert.equal(find('[aria-label="流量预测算法"]').value, 'atfm')
+  const date = find('input[type=date]')
+  fixtures.compare.pop()
+  date.value = '2014-01-02'
+  date.dispatchEvent(new window.Event('input'))
+  await setImmediate()
+  assert.equal(find('[aria-label="流量预测算法"]').value, 'weighted')
+  fixtures.compare.push(route)
+  date.value = '2014-12-04'
+  date.dispatchEvent(new window.Event('input'))
+  await setImmediate()
+  assert.equal(find('[aria-label="流量预测算法"]').value, 'atfm')
 })

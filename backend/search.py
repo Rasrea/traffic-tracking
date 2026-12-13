@@ -12,9 +12,14 @@ def reconstruct(parent, start, end):
 
 
 def dijkstra(graph, start, end):
-    dist, parent, queue = {start: 0}, {}, [(0, start)]
+    return astar(graph, start, end)
+
+
+def astar(graph, start, end, heuristic=None):
+    """按已走代价与剩余代价下界之和排序。无估计时即为 Dijkstra。"""
+    dist, parent, queue = {start: 0}, {}, [(0, 0, start)]
     while queue:
-        cost, u = heappop(queue)
+        _, cost, u = heappop(queue)
         if cost > dist[u]:
             continue
         if u == end:
@@ -23,7 +28,8 @@ def dijkstra(graph, start, end):
             candidate = cost + weight
             if candidate < dist.get(v, inf):
                 dist[v], parent[v] = candidate, u
-                heappush(queue, (candidate, v))
+                estimate = heuristic(v) if heuristic else 0
+                heappush(queue, (candidate + estimate, candidate, v))
     return reconstruct(parent, start, end)
 
 

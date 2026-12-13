@@ -8,7 +8,7 @@ import StreetMap from '../components/StreetMap.vue'
 import RouteMap from '../components/RouteMap.vue'
 
 const { query } = useRoute()
-const forecast = ref(query.forecast || 'weighted')
+const preferredForecast = ref(query.forecast || 'atfm')
 const initialWeight = Number(query.inflow_weight ?? 0.5)
 const inflowPercent = ref(
   initialWeight >= 0 && initialWeight <= 1 ? Math.round(initialWeight * 100) : 50,
@@ -16,12 +16,12 @@ const inflowPercent = ref(
 const form = reactive({
   region: query.region || defaultRegion,
   day: query.day || defaultDay,
-  dataset: query.dataset || 'inflow',
+  dataset: query.dataset || 'combined',
   target: query.target || defaultTarget,
   start: query.start || '0',
   end: query.end || '74',
   alpha: 50,
-  search: 'dijkstra',
+  search: query.search || 'astar',
 })
 const { data: map, error: mapError } = useRequest((signal) => getMap(signal, form.region))
 const { data: comparison, error } = useRequest((signal) =>
@@ -34,6 +34,16 @@ const { data: comparison, error } = useRequest((signal) =>
     signal,
   ),
 )
+// 缺少历史或模型时临时使用加权平均，ATFM 恢复后保留原来的选择。
+const forecast = computed({
+  get: () =>
+    comparison.value?.some((r) => r.id === preferredForecast.value)
+      ? preferredForecast.value
+      : 'weighted',
+  set: (value) => {
+    preferredForecast.value = value
+  },
+})
 const route = computed(() => comparison.value?.find((r) => r.id === forecast.value))
 const selected = ref(null)
 const mapPanel = ref(null)
@@ -45,9 +55,6 @@ function locate(index) {
   selected.value = index
   mapPanel.value?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
-watch(comparison, (rows) => {
-  if (rows && !route.value) forecast.value = 'weighted'
-})
 function swap() {
   const start = form.start
   form.start = form.end
@@ -121,13 +128,13 @@ function swap() {
         </label>
         <label>
           最短路径算法
-          <select v-model="form.search">
+          <select v-model="form.search" aria-label="最短路径算法">
             <option v-for="(name, id) in map.options.search" :value="id">{{ name }}</option>
           </select>
         </label>
         <label>
           流量预测算法
-          <select v-model="forecast">
+          <select v-model="forecast" aria-label="流量预测算法">
             <option v-for="r in comparison" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
         </label>

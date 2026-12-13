@@ -2,7 +2,7 @@ import unittest
 from backend.navigation.planner import compare
 from backend.nyctaxi import snapshot, topology
 from backend.service import plan
-from backend.search import dijkstra, bellman_ford
+from backend.search import astar, dijkstra, bellman_ford
 
 
 class Navigation(unittest.TestCase):
@@ -39,16 +39,35 @@ class Navigation(unittest.TestCase):
         for ratio, single in [(1, incoming), (0, outgoing)]:
             route = plan(dataset='combined', inflow_weight=ratio)
             for key in ('flows', 'path', 'total', 'replay'):
-                self.assertEqual(route[key], single['weighted'][key])
+                self.assertEqual(route[key], single[route['id']][key])
         for invalid in (-1, 1.1, 'nan'):
             with self.assertRaises(ValueError):
                 plan(dataset='combined', inflow_weight=invalid)
+
+    def test_navigation_defaults(self):
+        result = plan()
+        self.assertEqual(result['search'], 'astar')
+        rows = compare()
+        for row in [result, *rows]:
+            self.assertEqual(row['dataset'], 'combined')
+            self.assertEqual(row['inflow_weight'], .5)
+        available = {row['id'] for row in rows}
+        self.assertEqual(result['id'], 'atfm' if 'atfm' in available else 'weighted')
+        self.assertEqual(plan(day='2014-01-02')['id'], 'weighted')
+        self.assertEqual(plan(forecast='last')['id'], 'last')
+
+    def test_astar_streets(self):
+        for region in ('midtown', 'brooklyn', 'queens'):
+            opts = dict(region=region, dataset='combined', inflow_weight=.7)
+            expected = {r['id']: r['total'] for r in compare(search='dijkstra', **opts)}
+            self.assertEqual({r['id']: r['total'] for r in compare(**opts)}, expected)
 
     def test_algorithms(self):
         for a, b in [('0', '74'), ('33', '6'), ('56', '56')]:
             for w in [0, .5, 1]:
                 r = plan(a, b, w, 'dijkstra', 'mean')
                 self.assertEqual(r['total'], plan(a, b, w, 'bellman', 'mean')['total'])
+                self.assertEqual(r['total'], plan(a, b, w, 'astar', 'mean')['total'])
                 self.assertEqual((r['path'][0], r['path'][-1]), (a, b))
 
     def test_invalid(self):
@@ -59,6 +78,6 @@ class Navigation(unittest.TestCase):
                 plan(**params)
 
     def test_disconnected(self):
-        for solve in [dijkstra,bellman_ford]:
+        for solve in [astar,dijkstra,bellman_ford]:
             with self.assertRaises(ValueError):
                 solve({'A':{},'B':{}},'A','B')

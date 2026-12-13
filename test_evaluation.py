@@ -21,7 +21,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(data['count'], 3600)
         self.assertTrue(set(MODELS) <= {r['id'] for r in data['results']})
         for row in data['results']:
-            route = plan(target='08:30', forecast=row['id'])
+            route = plan(target='08:30', forecast=row['id'], dataset=data['dataset'])
             self.assertEqual(route['flows'], {k: v[17] for k, v in row['series'].items()})
         with self.assertRaises(ValueError):
             evaluate('roads')
