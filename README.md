@@ -6,6 +6,15 @@
 
 [快速启动](#quickstart) · [复现实验](#experiment) · [数据与评估](#data) · [阅读源码](#code) · [扩展算法](#extend) · [接口与测试](#api)
 
+
+## 添加道路地图
+
+1. 按 [道路数据说明](backend/map_data/osm/README.md) 准备同格式的 OSM 路网文件，例如 `backend/map_data/osm/harbor.json.gz`。保留道路数据的来源和授权说明。
+2. 在 [regions.json](backend/map_data/osm/regions.json) 中添加 `"harbor": "港区"`。键名对应文件名前缀，`grid` 留给原始网格。列表第一项是默认地图。
+3. 重启 Python 服务并刷新页面。首页的「导航实验」和导航页会自动列出新地图。只增添路网时无需重新构建前端。
+
+道路地图决定路线几何形状和距离。当前所有路网都使用 NYCTaxi 的 15 × 5 流量网格做模拟映射。要展示其他城市的实测流量，还需要接入当地的流量数据和预测模型。
+
 <a id="quickstart"></a>
 
 ## 🚀 快速启动
@@ -53,7 +62,7 @@ python3 run.py
 | 页面 | 可以做什么 |
 | --- | --- |
 | 📊 [系统总览](http://127.0.0.1:8000/) | 选择日期和时刻，查看纽约流量最高的 8 个区域，以及当天流入预测排名和所选时段的路线 |
-| 🗽 [纽约区域网络](http://127.0.0.1:8000/traffic) | 点击区域查看流入量、流出量和相邻区域，拖动时间滑块观察变化 |
+| 🗺️ [区域网络](http://127.0.0.1:8000/traffic) | 点击区域查看流入量、流出量和相邻区域，拖动时间滑块观察变化 |
 | 📈 [预测评估](http://127.0.0.1:8000/evaluation) | 比较最多 6 种预测算法，查看单个区域的预测曲线与观测值 |
 | 🗺️ [导航实验](http://127.0.0.1:8000/navigation) | 切换地理分布、起终点和距离权重，切换寻路算法，比较不同模型推荐路线的实际代价 |
 
@@ -183,7 +192,7 @@ def recent_two(sites):
 | [单次规划](http://127.0.0.1:8000/api/route?start=0&end=74&alpha=0.5&forecast=atfm&search=astar&day=2014-12-04&dataset=inflow&target=08:00) · `/api/route` | 路线、沿途区域、预测代价 `total` 和实际代价 `replay` |
 | [路线比较](http://127.0.0.1:8000/api/compare?target=08:00) · `/api/compare` | 固定导航参数，比较各个预测算法选出的路线 |
 | [纽约区域](http://127.0.0.1:8000/api/evaluate?dataset=inflow&day=2014-12-04) · `/api/evaluate` | 按天评估区域流入，将 `dataset` 改为 `outflow` 可评估流出 |
-| [纽约网格](http://127.0.0.1:8000/api/nyctaxi?time=2014-01-01T00:00:00Z) · `/api/nyctaxi` | 指定时段的区域流量与相邻关系 |
+| [区域流量](http://127.0.0.1:8000/api/traffic?time=2014-01-01T00:00:00Z) · `/api/traffic`（兼容 `/api/nyctaxi`） | 指定时段的区域流量与相邻关系 |
 
 ### ✅ 运行测试
 

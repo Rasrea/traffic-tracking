@@ -1,29 +1,32 @@
 <script setup>
 import { computed, ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { defaultDay, defaultTarget } from '../time'
-import { defaultRegion, getMap, compareRoutes } from '../api/navigation'
+import { useMaps } from '../maps'
+import MapPicker from '../components/MapPicker.vue'
+const { region, regions, traffic, loadMap, start, end } = useMaps()
+import { compareRoutes } from '../api/navigation'
 import { useRequest } from '../composables/useRequest'
 import StreetMap from '../components/StreetMap.vue'
 import RouteMap from '../components/RouteMap.vue'
 
 const { query } = useRoute()
+if (query.region === 'grid' || Object.hasOwn(regions, query.region)) region.value = query.region
 const preferredForecast = ref(query.forecast || 'atfm')
 const initialWeight = Number(query.inflow_weight ?? 0.5)
 const inflowPercent = ref(
   initialWeight >= 0 && initialWeight <= 1 ? Math.round(initialWeight * 100) : 50,
 )
 const form = reactive({
-  region: query.region || defaultRegion,
-  day: query.day || defaultDay,
+  region,
+  day: query.day || traffic.defaultDay,
   dataset: query.dataset || 'combined',
-  target: query.target || defaultTarget,
-  start: query.start || '0',
-  end: query.end || '74',
+  target: query.target || traffic.defaultTarget,
+  start: query.start || start,
+  end: query.end || end,
   alpha: 50,
   search: query.search || 'astar',
 })
-const { data: map, error: mapError } = useRequest((signal) => getMap(signal, form.region))
+const { data: map, error: mapError } = useRequest(loadMap)
 const { data: comparison, error } = useRequest((signal) =>
   compareRoutes(
     {
@@ -65,19 +68,19 @@ function swap() {
   <main>
     <p role="status" v-if="!map && !mapError">正在载入区域路网…</p>
     <p role="alert" v-if="error || mapError">{{ error || mapError }}</p>
+    <MapPicker v-if="mapError" />
     <div class="grid" v-if="map">
       <aside>
-        <h2>纽约路线实验</h2>
-        <label>
-          地理分布
-          <select v-model="form.region" aria-label="地理分布">
-            <option v-for="(name, id) in map.regions" :key="id" :value="id">{{ name }}</option>
-            <option value="grid">原始网格（对照）</option>
-          </select>
-        </label>
+        <h2>路线实验</h2>
+        <MapPicker />
         <label>
           日期（UTC）
-          <input type="date" min="2014-01-02" max="2014-12-31" v-model="form.day" />
+          <input
+            type="date"
+            :min="traffic.forecastFrom"
+            :max="traffic.lastDay"
+            v-model="form.day"
+          />
         </label>
         <label>
           目标时段
@@ -139,8 +142,9 @@ function swap() {
           </select>
         </label>
         <p v-if="map.streets">
-          三片路网共用同一套 15 × 5
-          区域流量。起终点取对应网格中心附近的可达道路点。沿实际街道几何计算距离，按穿过各格的长度分摊流量影响。
+          道路流量由{{
+            traffic.name
+          }}区域数据模拟映射。起终点取对应网格中心附近的可达道路点。沿实际街道几何计算距离，按穿过各格的长度分摊流量影响。
         </p>
         <p v-else>每步向上下左右的相邻区域移动，按步数和两端平均流量选路。</p>
         <small>仅供实验。实际代价用区域观测值计算，不代表街道实测车流或真实行程时间。</small>
@@ -233,7 +237,7 @@ function swap() {
           </table>
         </article>
       </section>
-      <p v-else-if="!error" role="status">正在读取纽约流量并比较路线…</p>
+      <p v-else-if="!error" role="status">正在读取流量并比较路线…</p>
     </div>
   </main>
 </template>

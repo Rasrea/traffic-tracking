@@ -4,14 +4,15 @@ import { useRoute } from 'vue-router'
 import PredictionChart from '../components/PredictionChart.vue'
 import { evaluate } from '../api/evaluation'
 import { useRequest } from '../composables/useRequest'
-import { defaultDay, defaultTarget } from '../time'
+import { useMaps } from '../maps'
+const { traffic } = useMaps()
 
 const colors = ['#315ad4', '#be4f20', '#8e45bc', '#008279', '#c12a65', '#946200']
-const datasets = { inflow: '纽约出租车 · 区域流入', outflow: '纽约出租车 · 区域流出' }
+const datasets = { inflow: '区域流入', outflow: '区域流出' }
 const { query } = useRoute()
-const day = ref(query.day || defaultDay)
+const day = ref(query.day || traffic.defaultDay)
 const dataset = ref(query.dataset || 'inflow')
-const target = ref(query.target || defaultTarget)
+const target = ref(query.target || traffic.defaultTarget)
 const metric = ref('mae')
 const { data: report, error } = useRequest((signal) => evaluate(day.value, dataset.value, signal))
 const ranking = computed(() =>
@@ -25,14 +26,14 @@ const ranking = computed(() =>
     <aside>
       <h2>时空预测评估</h2>
       <label>
-        数据与预测目标
+        {{ traffic.name }} · 预测目标
         <select v-model="dataset">
           <option v-for="(name, key) in datasets" :value="key">{{ name }}</option>
         </select>
       </label>
       <label>
         评估日期（UTC）
-        <input type="date" min="2014-01-02" max="2014-12-31" v-model="day" />
+        <input type="date" :min="traffic.forecastFrom" :max="traffic.lastDay" v-model="day" />
       </label>
       <label>
         排名依据
@@ -53,7 +54,7 @@ const ranking = computed(() =>
           <option v-for="t in report.times">{{ t }}</option>
         </select>
       </label>
-      <p>点击“导航”，用当前日期、时段和流量指标的预测结果规划纽约区域路线。</p>
+      <p>点击“导航”，用当前日期、时段和流量指标的预测结果规划区域路线。</p>
     </aside>
     <section>
       <p role="alert" v-if="error">{{ error }}</p>

@@ -39,7 +39,7 @@ class StreetNavigation(unittest.TestCase):
                         seen.add(u)
                         queue.extend(graph[u])
                 self.assertTrue(set(network.anchors.values()) <= seen)
-        self.assertEqual(len(bounds), 3)
+        self.assertEqual(len(bounds), len(REGIONS))
 
     def test_routes(self):
         for region in REGIONS:

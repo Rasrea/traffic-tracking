@@ -46,7 +46,7 @@ def compare(start='0', end='74', alpha=.5, search='astar', target='08:30',
     nodes = set(map(str, positions))
     start, end = str(start), str(end)
     if start not in nodes or end not in nodes:
-        raise ValueError('起终点必须是纽约网格区域编号')
+        raise ValueError('请选择有效的网格区域编号')
     solve = strategies['search'][search][1]
     network = None if region == 'grid' else streets(region)
     if search == 'astar':

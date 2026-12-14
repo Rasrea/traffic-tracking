@@ -19,7 +19,7 @@ const router = createRouter({
       alias: ['/nyctaxi.html', '/taxinyc.html'],
       name: 'traffic',
       component: TrafficNetwork,
-      meta: { title: '纽约区域网络' },
+      meta: { title: '区域网络' },
     },
     {
       path: '/evaluation',

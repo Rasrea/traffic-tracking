@@ -1,4 +1,4 @@
-"""三套离线 OSM 道路和 NYCTaxi 的假设性空间映射。"""
+"""离线 OSM 道路和 NYCTaxi 的假设性空间映射。"""
 from functools import lru_cache
 import gzip
 import json
@@ -7,8 +7,8 @@ from pathlib import Path
 
 from ..nyctaxi import topology
 
-REGIONS = {'midtown': '曼哈顿中城', 'brooklyn': '布鲁克林', 'queens': '皇后区'}
 DATA = Path(__file__).resolve().parents[1] / 'map_data' / 'osm'
+REGIONS = json.loads((DATA / 'regions.json').read_text(encoding='utf-8'))
 RADIUS = 6371008.8
 
 
@@ -115,6 +115,9 @@ class Streets:
 @lru_cache(maxsize=3)
 def streets(region):
     if region not in REGIONS:
-        raise ValueError('未知纽约路网')
-    with gzip.open(DATA / (region + '.json.gz'), 'rt') as source:
-        return Streets(region, json.load(source))
+        raise ValueError('未知路网')
+    try:
+        with gzip.open(DATA / (region + '.json.gz'), 'rt') as source:
+            return Streets(region, json.load(source))
+    except (OSError, EOFError) as exc:
+        raise ValueError(f'无法读取地图文件 {region}.json.gz') from exc

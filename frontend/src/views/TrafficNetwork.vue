@@ -4,13 +4,18 @@ import { useRoute } from 'vue-router'
 import TrafficMap from '../components/TrafficMap.vue'
 import { useRequest } from '../composables/useRequest'
 import { getSnapshot } from '../api/traffic'
-import { defaultDay, defaultTarget, times } from '../time'
+import { useMaps } from '../maps'
+const { traffic, times, start } = useMaps()
 const { time } = useRoute().query
-const valid = /^2014-\d{2}-\d{2}T([01]\d|2[0-3]):(00|30):00Z$/.test(time)
-const day = ref(valid ? time.slice(0, 10) : defaultDay)
-const slot = ref(times.indexOf(valid ? time.slice(11, 16) : defaultTarget))
+const valid =
+  /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):(00|30):00Z$/.test(time) &&
+  time.slice(0, 10) >= traffic.firstDay &&
+  time.slice(0, 10) <= traffic.lastDay &&
+  times.includes(time.slice(11, 16))
+const day = ref(valid ? time.slice(0, 10) : traffic.defaultDay)
+const slot = ref(times.indexOf(valid ? time.slice(11, 16) : traffic.defaultTarget))
 const metric = ref('inflow')
-const selected = ref(0)
+const selected = ref(Number(start))
 const clock = computed(() => times[slot.value])
 const { data: graph, error } = useRequest((signal) => getSnapshot(day.value, clock.value, signal))
 const current = computed(() => graph.value.nodes.find((n) => n.id === selected.value))
@@ -25,14 +30,15 @@ const neighbors = computed(() =>
   <main class="grid">
     <aside>
       <h2>区域流量</h2>
+      <small>数据来源 · {{ traffic.name }}</small>
       <label>
         日期（UTC）
-        <input type="date" min="2014-01-01" max="2014-12-31" v-model="day" />
+        <input type="date" :min="traffic.firstDay" :max="traffic.lastDay" v-model="day" />
       </label>
       <label>
         时刻（UTC）
         <b>{{ clock }}</b>
-        <input type="range" min="0" max="47" v-model.number="slot" />
+        <input type="range" min="0" :max="times.length - 1" v-model.number="slot" />
       </label>
       <label>
         按流量着色
@@ -53,7 +59,7 @@ const neighbors = computed(() =>
         　流出
         <strong>{{ current.outflow }}</strong>
         <p><small>每 30 分钟统计一次。连线表示区域相邻，无法据此判断车辆去向。</small></p>
-        <p v-if="day > '2014-01-01'">
+        <p v-if="day >= traffic.forecastFrom">
           <RouterLink
             :to="{
               name: 'navigation',

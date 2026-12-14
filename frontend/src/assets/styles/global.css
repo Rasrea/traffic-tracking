@@ -1,3 +1,10 @@
+:root {
+  --ground: #f5f3ea;
+  --paper: #fffef9;
+  --ink: #19243a;
+  --gold: #ffbe32;
+  --blue: #527deb;
+}
 * {
   box-sizing: border-box;
 }
@@ -6,17 +13,17 @@
 }
 body {
   margin: 0;
-  background: #f3f6fa;
-  padding-left: 212px;
-  color: #192e48;
+  background: var(--ground);
+
+  color: var(--ink);
   font:
     15px system-ui,
     sans-serif;
 }
 main {
-  max-width: 1130px;
+  max-width: 1240px;
   margin: auto;
-  padding: 25px 20px;
+  padding: 28px 32px;
 }
 .grid {
   display: grid;
@@ -26,11 +33,11 @@ main {
 }
 article,
 aside {
-  background: white;
-  border-radius: 15px;
-  border: 1px solid #e3eaf2;
+  background: var(--paper);
+  border-radius: 12px;
+  border: 2px solid var(--ink);
   padding: 24px;
-  box-shadow: 0 4px 14px #26395407;
+  box-shadow: 3px 4px var(--ink);
   margin-bottom: 18px;
 }
 label,
@@ -47,22 +54,22 @@ button,
 input {
   width: 100%;
   margin-top: 7px;
-  accent-color: #255ce3;
+  accent-color: #305cc1;
 }
 select,
 button {
   font: inherit;
   padding: 10px;
-  background: white;
-  border: 1px solid #d8e0ea;
+  background: var(--paper);
+  border: 1px solid #929aab;
   border-radius: 8px;
-  color: #192e48;
+  color: var(--ink);
 }
 button {
   border: none;
   background: #eef4ff;
   cursor: pointer;
-  color: #255ce3;
+  color: #305cc1;
 }
 label span,
 b {
@@ -71,7 +78,7 @@ b {
 b,
 strong,
 .legend {
-  color: #255ce3;
+  color: #305cc1;
 }
 strong {
   font-size: 24px;
@@ -144,11 +151,11 @@ aside p {
   font-size: 14px;
 }
 a {
-  color: #255ce3;
+  color: #305cc1;
 }
 input[type='date'] {
   padding: 9px;
-  border: 1px solid #d8e0ea;
+  border: 1px solid #929aab;
   border-radius: 8px;
   font: inherit;
 }
@@ -198,7 +205,7 @@ td button {
 }
 summary {
   cursor: pointer;
-  color: #255ce3;
+  color: #305cc1;
 }
 
 @media (max-width: 1050px) {
@@ -210,4 +217,92 @@ summary {
   article {
     overflow: auto;
   }
+}
+
+body {
+  background-image: radial-gradient(#202a4217 0.9px, transparent 1px);
+  background-size: 14px 14px;
+}
+main {
+  animation: enter 0.42s ease-out;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+main.grid,
+.grid {
+  grid-template-columns: 285px minmax(0, 1fr);
+}
+button,
+a,
+select,
+input {
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+main button:hover,
+main a:hover {
+  color: #172643;
+  background-color: #ffe3a0;
+}
+main button:active {
+  transform: translateY(2px);
+}
+select:hover,
+input[type='date']:hover {
+  box-shadow: 2px 2px var(--ink);
+}
+aside h2,
+article h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+}
+aside h2::before,
+article h2::before {
+  content: '';
+  width: 9px;
+  height: 19px;
+  background: var(--gold);
+  border: 1.5px solid var(--ink);
+  transform: skew(-12deg);
+  flex: none;
+}
+tbody tr:hover {
+  background-color: #fff4d5;
+}
+[role='status'] {
+  animation: waiting 1s ease-in-out alternate infinite;
+}
+@keyframes waiting {
+  to {
+    opacity: 0.55;
+  }
+}
+.bar {
+  transform-origin: left;
+  animation: expand 0.7s ease-out both;
+}
+@keyframes expand {
+  from {
+    transform: scaleX(0);
+  }
+}
+.still *:not(.drive):not(.clouds),
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.still .drive,
+.still .clouds {
+  animation-play-state: paused !important;
 }

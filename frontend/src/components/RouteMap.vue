@@ -1,6 +1,8 @@
 <script setup>
+import { gridSize } from '../maps'
 import { computed } from 'vue'
 const props = defineProps({ network: Object, result: Object })
+const size = computed(() => gridSize(props.network.nodes))
 const peak = computed(() => Math.max(1, ...Object.values(props.result.flows)))
 const points = computed(() => props.result.path.map((id) => point(id).join(',')).join(' '))
 function point(id) {
@@ -13,7 +15,11 @@ function fill(id) {
 }
 </script>
 <template>
-  <svg viewBox="0 0 372 576" style="max-height: 610px" aria-label="纽约 15 行 5 列区域预测与路线">
+  <svg
+    :viewBox="[0, 0, 60 + (size.columns - 1) * 78, 44 + (size.rows - 1) * 38].join(' ')"
+    style="max-height: 610px"
+    aria-label="区域预测与路线"
+  >
     <polyline
       v-for="pair in network.edges"
       :points="pair.map((id) => point(id).join(',')).join(' ')"

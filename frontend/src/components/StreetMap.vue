@@ -1,4 +1,5 @@
 <script setup>
+import { gridSize } from '../maps'
 import { computed, ref } from 'vue'
 import { streetLabels } from './streetLabels'
 const selected = defineModel('selected', { default: null })
@@ -13,6 +14,7 @@ function toggle(i) {
 const props = defineProps({ network: Object, result: Object, compact: Boolean })
 const street = computed(() => props.network.streets)
 const showFlow = ref(true)
+const size = computed(() => gridSize(props.network.nodes))
 const peak = computed(() => Math.max(1, ...Object.values(props.result.flows)))
 const links = computed(() =>
   street.value.links
@@ -30,8 +32,8 @@ const markers = computed(() =>
         [props.result.end, '终'],
       ],
 )
-const cellWidth = computed(() => street.value.width / 5)
-const cellHeight = computed(() => street.value.height / 15)
+const cellWidth = computed(() => street.value.width / size.value.columns)
+const cellHeight = computed(() => street.value.height / size.value.rows)
 </script>
 
 <template>
@@ -92,6 +94,14 @@ const cellHeight = computed(() => street.value.height / 15)
         <path :d="links" stroke="#667d8e" stroke-opacity=".56" stroke-width="5" />
         <polyline :points="line" stroke="white" stroke-width="32" />
         <polyline :points="line" stroke="#2356d5" stroke-width="19" />
+        <polyline
+          v-if="line && !compact"
+          class="flow"
+          :points="line"
+          stroke="#fff"
+          stroke-width="6"
+          stroke-dasharray="22 90"
+        />
       </g>
       <g
         v-if="current"
@@ -174,6 +184,17 @@ const cellHeight = computed(() => street.value.height / 15)
   </div>
 </template>
 <style scoped>
+.flow {
+  animation: travel 1.2s linear infinite;
+}
+@keyframes travel {
+  to {
+    stroke-dashoffset: -112;
+  }
+}
+:global(.still .flow) {
+  display: none;
+}
 .caption {
   display: flex;
   align-items: center;

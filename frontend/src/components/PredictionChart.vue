@@ -41,7 +41,7 @@ const points = (values) => values.map((v, i) => x(i) + ',' + y(v)).join(' ')
         <line x1="54" x2="654" :y1="y(v)" :y2="y(v)" stroke="#cfdae7" />
       </g>
       <text v-for="tick in ticks" :x="x(tick.i)" y="257">{{ tick.time }}</text>
-      <g v-for="(line, j) in lines">
+      <g v-for="(line, j) in lines" :key="site + line.name" class="series">
         <polyline
           :points="points(line.values)"
           fill="none"
@@ -75,3 +75,16 @@ const points = (values) => values.map((v, i) => x(i) + ',' + y(v)).join(' ')
     </details>
   </article>
 </template>
+<style scoped>
+.series {
+  animation: reveal 0.75s ease-out;
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+</style>

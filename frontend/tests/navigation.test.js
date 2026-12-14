@@ -51,7 +51,16 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
     compare: [route],
     route,
     map: {
-      regions: { midtown: '曼哈顿中城', brooklyn: '布鲁克林', queens: '皇后区' },
+      defaultRegion: 'midtown',
+      traffic: {
+        name: '测试流量',
+        firstDay: '2014-01-01',
+        forecastFrom: '2014-01-02',
+        lastDay: '2014-12-31',
+        defaultDay: '2014-12-04',
+        defaultTarget: '08:30',
+      },
+      regions: { midtown: '曼哈顿中城', brooklyn: '布鲁克林', queens: '皇后区', demo: '示例城市' },
       streets: {
         date: '2026-12-05',
         region: 'midtown',
@@ -68,9 +77,9 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
       nodes: { 0: { row: 0, col: 0 }, 1: { row: 0, col: 1 } },
       edges: [['0', '1']],
       options: { search: { astar: 'A*', dijkstra: 'Dijkstra' } },
-      targets: ['08:30', '12:30'],
+      targets: ['00:00', '08:30', '12:30', '23:30'],
     },
-    nyctaxi: {
+    traffic: {
       time: '2014-12-04T08:30:00Z',
       nodes: [{ id: 0, row_id: 0, column_id: 0, inflow: 3, outflow: 4 }],
       edges: [],
@@ -81,7 +90,10 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
     requests.push(request)
     if (request.pathname === '/api/map') {
       const region = request.searchParams.get('region')
-      return Response.json({ ...fixtures.map, streets: { ...fixtures.map.streets, region } })
+      return Response.json({
+        ...fixtures.map,
+        streets: region === 'grid' ? null : { ...fixtures.map.streets, region },
+      })
     }
     return Response.json(fixtures[request.pathname.split('/').pop()])
   }
@@ -152,13 +164,44 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   find('nav a[href="/"]').click()
   await setImmediate()
   assert.ok(find('.stats'))
+  const picker = find('.preview select')
+  assert.equal(picker.value, 'queens')
+  assert.match(picker.textContent, /示例城市/)
+  picker.value = 'demo'
+  picker.dispatchEvent(new window.Event('change'))
+  await setImmediate()
+  assert.equal(find('.preview svg').getAttribute('aria-label'), '示例城市 道路路线')
+  assert.equal(
+    requests
+      .filter((r) => r.pathname === '/api/route')
+      .at(-1)
+      .searchParams.get('region'),
+    'demo',
+  )
+  assert.match(find('.kicker').textContent, /测试流量/)
+  const motion = find('[role=switch]')
+  motion.click()
+  await setImmediate()
+  assert.equal(document.documentElement.classList.contains('still'), true)
+  motion.click()
+  const clock = find('.times select')
+  clock.value = '23:30'
+  clock.dispatchEvent(new window.Event('change'))
+  find('.times button').click()
+  await setImmediate()
+  assert.equal(clock.value, '00:00')
+  assert.match(find('.times button').textContent, /暂停/)
+  find('.times button').click()
+  await setImmediate()
+  assert.match(find('.times button').textContent, /播放/)
   find('.traffic a').click()
   await setImmediate()
   assert.ok(find('svg [role=button]'))
-  assert.equal(document.title, '纽约区域网络 · 行迹')
+  assert.equal(document.title, '区域网络 · 行迹')
   fixtures.compare = [{ ...route, id: 'weighted', name: '加权移动平均' }, route]
   find('nav a[href="/navigation"]').click()
   await setImmediate()
+  assert.equal(find('[aria-label="地理分布"]').value, 'demo')
   assert.equal(find('[aria-label="交通指标"]').value, 'combined')
   assert.equal(find('[aria-label="流入权重"]').value, '50')
   assert.equal(find('[aria-label="最短路径算法"]').value, 'astar')
