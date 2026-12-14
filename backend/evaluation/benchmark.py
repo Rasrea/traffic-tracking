@@ -1,3 +1,4 @@
+from functools import lru_cache
 from math import sqrt
 from ..prediction import MODELS, predict
 from ..prediction.atfm import predict_day
@@ -12,7 +13,51 @@ def metrics(errors):
                 bias=sum(errors) / count)
 
 
-def evaluate(dataset='inflow', day='2014-12-04'):
+def evaluate(dataset='inflow', day='2014-12-04', inflow_weight=.5):
+    if dataset == 'combined':
+        ratio = float(inflow_weight)
+        if not 0 <= ratio <= 1:
+            raise ValueError('流入权重必须在 0 到 1 之间')
+        return _combined(day, ratio)
+    return _direction(dataset, day)
+
+
+# 拖动滑块时只重算加权序列和误差，复用当天两个方向的预测。
+@lru_cache(maxsize=4)
+def _cached_direction(dataset, day):
+    return _direction(dataset, day)
+
+
+def _combined(day, ratio):
+    if ratio in (0, 1):
+        report = _cached_direction('inflow' if ratio else 'outflow', day)
+        return dict(report, dataset='combined', inflow_weight=ratio)
+
+    incoming = _cached_direction('inflow', day)
+    outgoing = _cached_direction('outflow', day)
+
+    def blend(left, right):
+        return {key: [ratio * a + (1 - ratio) * b
+                      for a, b in zip(values, right[key], strict=True)]
+                for key, values in left.items()}
+
+    observations = blend(incoming['observations'], outgoing['observations'])
+    by_id = {row['id']: row for row in outgoing['results']}
+    results = []
+    for row in incoming['results']:
+        other = by_id.get(row['id'])
+        if other is None:
+            continue
+        series = blend(row['series'], other['series'])
+        errors = [pred - actual for key, values in observations.items()
+                  for pred, actual in zip(series[key], values, strict=True)]
+        results.append(dict(id=row['id'], name=row['name'], series=series, **metrics(errors)))
+    notice = ' '.join(dict.fromkeys(r['notice'] for r in (incoming, outgoing) if r['notice']))
+    return dict(incoming, dataset='combined', inflow_weight=ratio, observations=observations,
+                results=results, notice=notice)
+
+
+def _direction(dataset, day):
     if dataset not in ('inflow', 'outflow'):
         raise ValueError('请选择纽约区域流入或流出')
     frames, window = taxi_windows(day, dataset), TAXI_WINDOW

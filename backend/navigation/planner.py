@@ -11,9 +11,9 @@ TARGETS = tuple(f'{i // 2:02d}:{i % 2 * 30:02d}' for i in range(48))
 
 
 @lru_cache(maxsize=4)
-def _report(dataset, day):
+def _report(dataset, day, ratio):
     # 同一天更换起终点、权重或时段时复用逐时段预测。
-    return evaluate(dataset, day)
+    return evaluate(dataset, day, ratio)
 
 
 def _weight(values, u, v, alpha):
@@ -54,26 +54,13 @@ def compare(start='0', end='74', alpha=.5, search='astar', target='08:30',
     if dataset not in ('inflow', 'outflow', 'combined'):
         raise ValueError('未知交通指标')
     ratio = float(inflow_weight) if dataset == 'combined' else float(dataset == 'inflow')
-    if not 0 <= ratio <= 1:
-        raise ValueError('流入权重必须在 0 到 1 之间')
-    # 只取需要的方向。端点权重与单独选流入或流出完全一致。
-    reports = [(_report(field, day), weight) for field, weight in
-               [('inflow', ratio), ('outflow', 1 - ratio)] if weight > 0]
+    report = _report(dataset, day, ratio)
     slot = TARGETS.index(target)
-
-    def combine(series):
-        return {key: sum(weight * values[key][slot] for values, weight in series)
-                for key in reports[0][0]['observations']}
-
-    actual = combine([(report['observations'], w) for report, w in reports])
-    predictions = [({m['id']: m for m in report['results']}, w) for report, w in reports]
-    notice = ' '.join(dict.fromkeys(report['notice'] for report, _ in reports if report['notice']))
+    actual = {key: values[slot] for key, values in report['observations'].items()}
+    notice = report['notice']
     rows = []
-    for model_id, model in predictions[0][0].items():
-        # 只有两个方向都有预测结果的模型才能参与混合。
-        if any(model_id not in models for models, _ in predictions):
-            continue
-        flows = combine([(models[model_id]['series'], w) for models, w in predictions])
+    for model in report['results']:
+        flows = {key: values[slot] for key, values in model['series'].items()}
         if network:
             route = network.route(start, end, flows, actual, alpha, solve)
         else:

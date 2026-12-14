@@ -1,4 +1,5 @@
 <script setup>
+import FlowWeight from '../components/FlowWeight.vue'
 import { computed, ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMaps } from '../maps'
@@ -96,21 +97,7 @@ function swap() {
             <option value="combined">流入流出加权和</option>
           </select>
         </label>
-        <label v-if="form.dataset === 'combined'">
-          流入 {{ inflowPercent }}%
-          <span>流出 {{ 100 - inflowPercent }}%</span>
-          <input
-            type="range"
-            aria-label="流入权重"
-            min="0"
-            max="100"
-            step="1"
-            v-model.number="inflowPercent"
-          />
-          <small>
-            加权流量 = 流入量 × {{ inflowPercent }}% + 流出量 × {{ 100 - inflowPercent }}%
-          </small>
-        </label>
+        <FlowWeight v-if="form.dataset === 'combined'" v-model="inflowPercent" />
         <label v-for="(label, key) in { start: '起点', end: '终点' }">
           {{ label }}
           <select v-model="form[key]">

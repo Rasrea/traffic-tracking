@@ -23,7 +23,7 @@ function withHistory(load) {
 const { data: graph, error } = useRequest((signal) => getSnapshot(day.value, clock.value, signal))
 const { data: map, error: mapError } = useRequest(loadMap)
 const { data: report, error: reportError } = useRequest((signal) =>
-  withHistory(() => evaluate(day.value, 'inflow', signal)),
+  withHistory(() => evaluate(day.value, 0.5, signal)),
 )
 const { data: route, error: routeError } = useRequest((signal) =>
   withHistory(() =>
@@ -155,7 +155,7 @@ const metrics = computed(() => [
       </article>
       <article>
         <h2>预测评估</h2>
-        <small>当日流入量 · 平均绝对误差（辆）</small>
+        <small>当日流入流出各 50% · 平均绝对误差（辆）</small>
         <p v-if="reportError" role="alert">{{ reportError }}</p>
         <p v-else-if="!report" role="status">正在评估当日预测…</p>
         <template v-else-if="ranking.length">

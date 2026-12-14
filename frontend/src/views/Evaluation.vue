@@ -1,4 +1,5 @@
 <script setup>
+import FlowWeight from '../components/FlowWeight.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import PredictionChart from '../components/PredictionChart.vue'
@@ -8,13 +9,23 @@ import { useMaps } from '../maps'
 const { traffic } = useMaps()
 
 const colors = ['#315ad4', '#be4f20', '#8e45bc', '#008279', '#c12a65', '#946200']
-const datasets = { inflow: '区域流入', outflow: '区域流出' }
+
 const { query } = useRoute()
 const day = ref(query.day || traffic.defaultDay)
-const dataset = ref(query.dataset || 'inflow')
+// 旧链接中的单向指标对应滑块两端。
+const weight =
+  query.dataset === 'inflow'
+    ? 1
+    : query.dataset === 'outflow'
+      ? 0
+      : Number(query.inflow_weight ?? 0.5)
+const inflowPercent = ref(weight >= 0 && weight <= 1 ? Math.round(weight * 100) : 50)
+const inflowWeight = computed(() => inflowPercent.value / 100)
 const target = ref(query.target || traffic.defaultTarget)
 const metric = ref('mae')
-const { data: report, error } = useRequest((signal) => evaluate(day.value, dataset.value, signal))
+const { data: report, error } = useRequest((signal) =>
+  evaluate(day.value, inflowWeight.value, signal),
+)
 const ranking = computed(() =>
   report.value.results
     .map((r, i) => ({ ...r, color: colors[i % colors.length] }))
@@ -25,12 +36,8 @@ const ranking = computed(() =>
   <main class="grid">
     <aside>
       <h2>时空预测评估</h2>
-      <label>
-        {{ traffic.name }} · 预测目标
-        <select v-model="dataset">
-          <option v-for="(name, key) in datasets" :value="key">{{ name }}</option>
-        </select>
-      </label>
+      <small>{{ traffic.name }} · 流入流出加权和</small>
+      <FlowWeight v-model="inflowPercent" />
       <label>
         评估日期（UTC）
         <input type="date" :min="traffic.forecastFrom" :max="traffic.lastDay" v-model="day" />
@@ -54,24 +61,24 @@ const ranking = computed(() =>
           <option v-for="t in report.times">{{ t }}</option>
         </select>
       </label>
-      <p>点击“导航”，用当前日期、时段和流量指标的预测结果规划区域路线。</p>
+      <p>点击“导航”，用当前日期、时段和流量权重的预测结果规划区域路线。</p>
     </aside>
     <section>
       <p role="alert" v-if="error">{{ error }}</p>
       <article v-else-if="!report" role="status">正在读取数据并逐时段评估…</article>
       <template v-else>
         <article>
-          <small>{{ datasets[dataset] }}　/　每 30 分钟 · 流量单位为辆</small>
+          <small>
+            流入 {{ inflowPercent }}% + 流出 {{ 100 - inflowPercent }}%　/　每 30 分钟 ·
+            流量单位为辆
+          </small>
           <h2>全网误差排名</h2>
           <strong>{{ report.count }} 次预测 / 算法</strong>
           <p>
             {{ Object.keys(report.observations).length }} 个位置 ×
             {{ report.times.length }} 个时段。常规模型用连续 {{ report.window }} 个时段预测下一段。
           </p>
-          <p>
-            ATFM 用最近 4 个时段、前两天同一时段和外部特征。所有模型均按 75 个区域计分。原版测试期为
-            12 月 4 日至 31 日。
-          </p>
+          <p>ATFM 用最近 4 个时段、前两天同一时段和外部特征。原版测试期为 12 月 4 日至 31 日。</p>
           <p v-if="report.notice" role="status">{{ report.notice }}</p>
           <div class="scroll">
             <table class="scores">
@@ -105,7 +112,16 @@ const ranking = computed(() =>
                   </td>
                   <td>
                     <RouterLink
-                      :to="{ name: 'navigation', query: { forecast: r.id, target, dataset, day } }"
+                      :to="{
+                        name: 'navigation',
+                        query: {
+                          forecast: r.id,
+                          target,
+                          dataset: 'combined',
+                          inflow_weight: inflowWeight,
+                          day,
+                        },
+                      }"
                     >
                       导航
                     </RouterLink>

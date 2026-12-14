@@ -101,17 +101,24 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   await setImmediate()
   const find = (selector) => document.querySelector(selector)
   assert.equal(find('.scores a').textContent.trim(), '导航')
-  const field = find('aside select')
-  field.value = 'outflow'
-  field.dispatchEvent(new window.Event('change'))
+  const field = find('[aria-label="流入权重"]')
+  assert.equal(field.value, '50')
+  assert.equal(find('option[value="outflow"]'), null)
+  field.value = '65'
+  field.dispatchEvent(new window.Event('input'))
   await setImmediate()
+  const evaluation = requests.at(-1).searchParams
+  assert.equal(evaluation.get('dataset'), 'combined')
+  assert.equal(evaluation.get('inflow_weight'), '0.65')
+  assert.match(find('section').textContent, /流出 35%/)
   find('.scores a').click()
   await setImmediate()
   const params = requests.find((r) => r.pathname === '/api/compare').searchParams
   assert.equal(params.get('search'), 'astar')
   assert.equal(params.get('target'), '12:30')
   assert.equal(params.get('day'), '2014-12-07')
-  assert.equal(params.get('dataset'), 'outflow')
+  assert.equal(params.get('dataset'), 'combined')
+  assert.equal(params.get('inflow_weight'), '0.65')
   assert.match(find('section').textContent, /实际代价/)
   assert.match(find('section').textContent, /ATFM/)
   assert.equal(params.get('region'), 'midtown')
@@ -134,7 +141,7 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   indicator.dispatchEvent(new window.Event('change'))
   await setImmediate()
   const slider = find('[aria-label="流入权重"]')
-  assert.equal(slider.value, '50')
+  assert.equal(slider.value, '65')
   slider.value = '70'
   slider.dispatchEvent(new window.Event('input'))
   await setImmediate()

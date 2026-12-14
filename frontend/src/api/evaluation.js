@@ -1,2 +1,3 @@
 import { get } from './request'
-export const evaluate = (day, dataset, signal) => get('evaluate', { day, dataset }, signal)
+export const evaluate = (day, inflowWeight, signal) =>
+  get('evaluate', { day, dataset: 'combined', inflow_weight: inflowWeight }, signal)
