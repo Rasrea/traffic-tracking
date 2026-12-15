@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 const props = defineProps({ report: Object, ranking: Array })
-const site = ref(Object.keys(props.report.observations)[0])
+const site = defineModel({ type: String, required: true })
 const visible = ref(props.ranking.map((r) => r.id))
 const lines = computed(() => [
   { name: '观测', color: '#152c48', values: props.report.observations[site.value] },
@@ -21,9 +21,9 @@ const points = (values) => values.map((v, i) => x(i) + ',' + y(v)).join(' ')
 </script>
 <template>
   <article>
-    <h2>单个位置的预测与观测</h2>
+    <h2>单个区域预测与实际流量对比</h2>
     <label>
-      区域编号（仅影响下图）
+      区域编号 · 全天流量（辆）
       <select v-model="site">
         <option v-for="(_, key) in report.observations" :value="key">{{ key }}</option>
       </select>

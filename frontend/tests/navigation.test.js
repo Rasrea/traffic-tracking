@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
-import { setImmediate } from 'node:timers/promises'
+import { setImmediate, setTimeout } from 'node:timers/promises'
 
 test('旧链接打开评估，携带参数进入导航，再切换总览和区域地图', async (t) => {
   const html = readFileSync('dist/index.html', 'utf8')
@@ -24,7 +24,15 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
     globalThis[key] = window[key]
   }
   const requests = []
-  const row = { id: 'atfm', name: 'ATFM', mae: 1, mse: 1, rmse: 1, bias: 0, series: { 0: [1, 2] } }
+  const row = {
+    id: 'atfm',
+    name: 'ATFM',
+    mae: 1,
+    mse: 1,
+    rmse: 1,
+    bias: 0,
+    series: { 0: [1, 2], 1: [3, 6] },
+  }
   const route = {
     ...row,
     path: [0, 2, 1],
@@ -44,9 +52,9 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
     evaluate: {
       results: [row],
       times: ['08:30', '12:30'],
-      observations: { 0: [2, 3] },
+      observations: { 0: [2, 3], 1: [2, 3] },
       window: 6,
-      count: 2,
+      count: 4,
     },
     compare: [route],
     route,
@@ -101,19 +109,40 @@ test('旧链接打开评估，携带参数进入导航，再切换总览和区�
   await setImmediate()
   const find = (selector) => document.querySelector(selector)
   assert.equal(find('.scores a').textContent.trim(), '导航')
+  assert.equal(find('.heat button').getAttribute('aria-pressed'), 'true')
+  assert.doesNotMatch(find('main').textContent, /开始评估|预测精度与导航效果对比|最优导航/)
+  assert.equal(find('button[type=button]').disabled, false)
+  find('.pair td button').click()
+  await setImmediate()
+  assert.equal(find('.heat button[aria-pressed=true]').textContent.trim(), '1')
+  assert.equal(find('section>article:has(.series) select').value, '1')
+  const lastDay = document.querySelectorAll('input[type=date]')[1]
+  lastDay.value = '2014-12-08'
+  lastDay.dispatchEvent(new window.Event('input'))
+  await setImmediate()
+  assert.match(find('.caption').textContent, /8 次预测/)
   const field = find('[aria-label="流入权重"]')
   assert.equal(field.value, '50')
   assert.equal(find('option[value="outflow"]'), null)
   field.value = '65'
   field.dispatchEvent(new window.Event('input'))
   await setImmediate()
-  const evaluation = requests.at(-1).searchParams
+  assert.equal(find('button[type=button]').disabled, true)
+  await setTimeout(260)
+  assert.equal(find('button[type=button]').disabled, false)
+  assert.equal(
+    requests.some((r) => r.pathname === '/api/compare'),
+    false,
+  )
+  const evaluation = requests.filter((r) => r.pathname === '/api/evaluate').at(-1).searchParams
   assert.equal(evaluation.get('dataset'), 'combined')
   assert.equal(evaluation.get('inflow_weight'), '0.65')
   assert.match(find('section').textContent, /流出 35%/)
+  assert.match(find('.caption').textContent, /8 次预测/)
+  assert.equal(evaluation.get('day'), '2014-12-08')
   find('.scores a').click()
   await setImmediate()
-  const params = requests.find((r) => r.pathname === '/api/compare').searchParams
+  const params = requests.filter((r) => r.pathname === '/api/compare').at(-1).searchParams
   assert.equal(params.get('search'), 'astar')
   assert.equal(params.get('target'), '12:30')
   assert.equal(params.get('day'), '2014-12-07')

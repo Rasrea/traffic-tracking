@@ -24,7 +24,10 @@ const form = reactive({
   target: query.target || traffic.defaultTarget,
   start: query.start || start,
   end: query.end || end,
-  alpha: 50,
+  alpha:
+    Number(query.alpha) >= 0 && Number(query.alpha) <= 1
+      ? Math.round(Number(query.alpha) * 100)
+      : 50,
   search: query.search || 'astar',
 })
 const { data: map, error: mapError } = useRequest(loadMap)

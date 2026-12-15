@@ -22,6 +22,7 @@ export function useMaps() {
   const ids = Object.keys(nodes)
   return {
     region,
+    nodes,
     regions,
     traffic,
     times,
